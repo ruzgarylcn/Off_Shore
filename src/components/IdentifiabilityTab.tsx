@@ -350,6 +350,41 @@ export const IdentifiabilityTab: React.FC<IdentifiabilityTabProps> = ({
 
         {summary && bundle && (
           <>
+            {/* Plain-English Headline Findings */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="p-3.5 border border-line rounded-[6px] bg-surface">
+                <div className="text-[11px] text-ink-muted">Exact structural degeneracy</div>
+                <div className={`mt-1 text-sm font-semibold ${summary.waterbedSummary.exactStructuralFound ? 'text-brick' : 'text-moss'}`}>
+                  {summary.waterbedSummary.exactStructuralFound ? 'Detected (c_tke, coupling)' : 'Not active (e.g. TKE off)'}
+                </div>
+                <p className="text-[11px] text-ink-muted mt-1 leading-snug">
+                  {summary.waterbedSummary.exactStructuralFound
+                    ? 'Only the difference d_surf = c_tke − coupling is observable from σ⁰.'
+                    : 'Surface mixing column is excluded or fixed explicitly.'}
+                </p>
+              </div>
+              <div className="p-3.5 border border-line rounded-[6px] bg-surface">
+                <div className="text-[11px] text-ink-muted">Observable combination (d_surf)</div>
+                <div className="mt-1 text-sm font-semibold text-ink font-mono tabular-nums">
+                  {summary.derivedCombinations.length} reparameterised row(s)
+                </div>
+                <p className="text-[11px] text-ink-muted mt-1 leading-snug">
+                  Reported separately below so individual c_tke &amp; coupling keep honest null CIs.
+                </p>
+              </div>
+              <div className="p-3.5 border border-line rounded-[6px] bg-surface">
+                <div className="text-[11px] text-ink-muted">Near-degeneracy pairs (|r| &gt; {params.near_degeneracy_r})</div>
+                <div className={`mt-1 text-sm font-semibold font-mono tabular-nums ${summary.waterbedSummary.nearDegeneracyPairs.length > 0 ? 'text-clay' : 'text-moss'}`}>
+                  {summary.waterbedSummary.nearDegeneracyPairs.length} pair(s)
+                </div>
+                <p className="text-[11px] text-ink-muted mt-1 leading-snug">
+                  {summary.waterbedSummary.nearDegeneracyPairs.length > 0
+                    ? `Example: ${summary.waterbedSummary.nearDegeneracyPairs[0].pair.join(' ↔ ')} (r=${summary.waterbedSummary.nearDegeneracyPairs[0].r.toFixed(2)})`
+                    : 'No strong collinear pairs flagged above threshold.'}
+                </p>
+              </div>
+            </div>
+
             {summary.dofWarning && (
               <div className="flex items-start gap-2.5 p-3 border border-brick/40 bg-brick/10 rounded-[6px] text-xs text-brick">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />

@@ -435,12 +435,12 @@ export function App() {
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       {/* Single-Row Top Bar */}
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
-        <div className="max-w-[1400px] mx-auto px-4 h-12 flex items-center justify-between gap-3 overflow-x-auto">
-          <div className="flex items-center gap-4 min-w-0 shrink-0">
-            <span className="font-mono text-sm font-semibold tracking-tight text-ink whitespace-nowrap">
+        <div className="max-w-[1400px] mx-auto px-5 h-14 flex items-center justify-between gap-6 overflow-x-auto">
+          <div className="flex items-center gap-8 min-w-0 shrink-0">
+            <span className="font-mono text-[15px] font-semibold tracking-tight text-ink whitespace-nowrap">
               wakesar
             </span>
-            <nav className="flex items-center gap-1" aria-label="Primary workbench tabs">
+            <nav className="flex items-center gap-5" aria-label="Primary workbench tabs">
               {TABS.map((tab) => {
                 const active = activeTab === tab.id;
                 return (
@@ -449,53 +449,59 @@ export function App() {
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`px-2.5 py-1.5 text-xs whitespace-nowrap rounded-[4px] border transition-colors ${
+                    className={`relative h-14 inline-flex items-center text-[13px] whitespace-nowrap transition-colors ${
                       active
-                        ? 'bg-slate-accent text-paper border-slate-accent font-medium'
-                        : 'border-transparent text-ink-muted hover:text-ink hover:bg-surface-2'
+                        ? 'text-ink font-semibold'
+                        : 'text-ink-muted hover:text-ink font-medium'
                     }`}
                   >
                     {tab.label}
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-slate-accent"
+                      />
+                    )}
                   </button>
                 );
               })}
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
             <span
               title={executionTooltip}
-              className="font-mono text-[10px] px-2 py-1 rounded-[4px] border border-line bg-paper text-ink-muted whitespace-nowrap"
+              className="hidden sm:inline font-mono text-[11px] text-ink-muted whitespace-nowrap"
             >
               {executionBadgeText}
             </span>
             <span
-              title="Non-hideable physics axis reminder: this container runs only the toy operator."
-              className="font-mono text-[10px] px-2 py-1 rounded-[4px] border border-clay/40 bg-clay/10 text-clay font-medium whitespace-nowrap"
+              title={executionTooltip}
+              className="font-mono text-[11px] px-2 py-0.5 rounded-[4px] border border-clay/40 bg-clay/10 text-clay font-medium whitespace-nowrap"
             >
               physics: toy
             </span>
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-              className="p-1.5 rounded-[4px] border border-line bg-paper text-ink-muted hover:text-ink hover:bg-surface-2"
+              className="p-2 rounded-[4px] border border-line bg-paper text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors"
               aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
               title={`Theme: ${theme}`}
             >
-              {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
         {showSyntheticBanner && (
-          <div className="border-t border-line bg-surface-2 px-4 py-1.5 text-center text-[11px] font-mono text-ink-muted">
+          <div className="border-t border-line bg-surface-2/80 px-5 py-1.5 text-center text-[11px] text-ink-muted">
             {SYNTHETIC_BANNER}
           </div>
         )}
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 py-4">
+      <main className="flex-1 max-w-[1400px] w-full mx-auto px-5 py-6">
         {activeTab === 'mvp' && (
           <MvpRunTab
             config={config}

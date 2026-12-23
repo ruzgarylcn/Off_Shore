@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Sigma0Field } from '../engine/operator.ts';
-import { TOY_LOG_LAW_LABEL } from '../engine/types.ts';
+import { CLASS_META, TOY_LOG_LAW_LABEL, type StabilityClass } from '../engine/types.ts';
 
 interface Sigma0CanvasProps {
   field: Sigma0Field;
@@ -26,6 +26,8 @@ const RAMP_HIGH = [0xe8, 0xe3, 0xd9];
 export const Sigma0Canvas: React.FC<Sigma0CanvasProps> = ({ field, stabilityClass, tkeOn }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
+
+  const meta = CLASS_META[stabilityClass as StabilityClass];
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -77,34 +79,16 @@ export const Sigma0Canvas: React.FC<Sigma0CanvasProps> = ({ field, stabilityClas
 
   return (
     <div className="border border-line rounded-[6px] bg-surface overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-line text-xs">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-medium text-ink">Live σ⁰ wake field · Class {stabilityClass}</span>
-          <span className="text-ink-muted font-mono tabular-nums">
-            ({field.nx}×{field.ny}, Δx={field.gridM} m)
-          </span>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 border-b border-line">
+        <div>
+          <h3 className="text-sm font-semibold text-ink">
+            Simulated Radar Backscatter (σ⁰) — {meta ? `${meta.label} (${stabilityClass})` : `Class ${stabilityClass}`}
+          </h3>
+          <p className="text-xs text-ink-muted mt-0.5">
+            Wind flows left to right past the turbine rotor at x = 0 D · {field.nx}×{field.ny} grid (Δx = {field.gridM} m) · TKE mixing {tkeOn ? 'on' : 'off'}
+          </p>
         </div>
-        <div className="flex items-center gap-3 font-mono tabular-nums text-[11px] text-ink-muted">
-          <span>
-            regime:{' '}
-            <strong
-              className={
-                field.regime === 'speed-up'
-                  ? 'text-moss font-medium'
-                  : field.regime === 'deficit'
-                  ? 'text-sea font-medium'
-                  : 'text-ink font-medium'
-              }
-            >
-              {field.regime}
-            </strong>
-          </span>
-          <span>
-            wake Δσ⁰: {field.wakeCenterDeltaDb >= 0 ? '+' : ''}
-            {field.wakeCenterDeltaDb.toFixed(3)} dB
-          </span>
-          <span>TKE: {tkeOn ? 'ON' : 'OFF'}</span>
-        </div>
+        <span className="text-[11px] font-mono text-ink-muted">{TOY_LOG_LAW_LABEL}</span>
       </div>
 
       <div className="relative bg-[#232729] select-none">
@@ -112,47 +96,62 @@ export const Sigma0Canvas: React.FC<Sigma0CanvasProps> = ({ field, stabilityClas
           ref={canvasRef}
           onMouseMove={handleMove}
           onMouseLeave={() => setHover(null)}
-          className="w-full h-[220px] sm:h-[260px] block cursor-crosshair"
+          className="w-full h-[250px] sm:h-[290px] block cursor-crosshair"
           style={{ imageRendering: 'pixelated' }}
           aria-label={`Interactive synthetic sigma-zero wake raster for stability class ${stabilityClass}`}
         />
+
+        {/* Subtle axis & inflow labels */}
+        <div className="pointer-events-none absolute top-2.5 left-3 text-[10px] font-mono text-paper/80 bg-ink/60 px-2 py-0.5 rounded-[3px]">
+          +3 D cross-wind
+        </div>
+        <div className="pointer-events-none absolute bottom-10 left-3 text-[10px] font-mono text-paper/80 bg-ink/60 px-2 py-0.5 rounded-[3px]">
+          −3 D cross-wind
+        </div>
+        <div className="pointer-events-none absolute top-2.5 right-3 text-[10px] font-mono text-paper/80 bg-ink/60 px-2 py-0.5 rounded-[3px]">
+          0.5 D → 14.0 D downstream
+        </div>
+
         {hover && (
           <>
             <div
-              className="pointer-events-none absolute top-0 bottom-0 w-px bg-surface/60"
+              className="pointer-events-none absolute top-0 bottom-0 w-px bg-surface/70"
               style={{ left: `${hover.px}%` }}
             />
             <div
-              className="pointer-events-none absolute left-0 right-0 h-px bg-surface/60"
+              className="pointer-events-none absolute left-0 right-0 h-px bg-surface/70"
               style={{ top: `${hover.py}%` }}
             />
           </>
         )}
-        <div className="absolute bottom-2 left-2 px-2 py-1 rounded-[4px] bg-ink/80 text-paper font-mono text-[10px] tabular-nums pointer-events-none">
+
+        <div className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-[4px] bg-ink/85 text-paper font-mono text-[11px] tabular-nums pointer-events-none">
           {hover ? (
             <span>
-              x/D={hover.xD.toFixed(2)} · y/D={hover.yD.toFixed(2)} · U10={hover.u10.toFixed(2)} m/s · σ⁰={hover.sigma0.toFixed(2)} dB · Δσ⁰=
+              x={hover.xD.toFixed(1)}D, y={hover.yD.toFixed(1)}D · U10={hover.u10.toFixed(2)} m/s · Δσ⁰=
               {hover.deltaSigma0 >= 0 ? '+' : ''}
               {hover.deltaSigma0.toFixed(3)} dB ({hover.regime})
             </span>
           ) : (
-            <span>Hover raster to probe (x/D, y/D, U10, σ⁰, Δσ⁰)</span>
+            <span>Move cursor over the map to inspect wind speed and radar backscatter</span>
           )}
         </div>
-        <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-[4px] bg-ink/80 text-paper font-mono text-[10px] tabular-nums pointer-events-none">
-          <span>{field.minDb.toFixed(1)}</span>
+        <div className="hidden sm:flex absolute bottom-2.5 right-3 items-center gap-2 px-2.5 py-1 rounded-[4px] bg-ink/85 text-paper font-mono text-[10px] tabular-nums pointer-events-none">
+          <span>{field.minDb.toFixed(1)} dB</span>
           <span
-            className="inline-block w-14 h-2 rounded-[1px]"
+            className="inline-block w-16 h-2.5 rounded-[2px]"
             style={{ background: 'linear-gradient(90deg, #232729 0%, #e8e3d9 100%)' }}
           />
           <span>{field.maxDb.toFixed(1)} dB</span>
         </div>
       </div>
 
-      <div className="px-3 py-1.5 border-t border-line bg-surface-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
-        <span>{TOY_LOG_LAW_LABEL} · darker = wind deficit, brighter = speed-up</span>
-        <span className="font-mono tabular-nums">
-          U10 range: {field.u10Min.toFixed(2)}–{field.u10Max.toFixed(2)} m/s
+      <div className="px-4 py-2.5 border-t border-line bg-surface-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+        <span>
+          <strong className="text-ink font-medium">How to read:</strong> Darker streaks mean slower surface wind (deficit, negative Δσ⁰). Brighter streaks mean faster surface wind (speed-up, positive Δσ⁰).
+        </span>
+        <span className="font-mono text-[11px] tabular-nums">
+          U10: {field.u10Min.toFixed(2)}–{field.u10Max.toFixed(2)} m/s
         </span>
       </div>
     </div>
