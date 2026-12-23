@@ -312,7 +312,16 @@ export const MvpRunTab: React.FC<MvpRunTabProps> = ({
 
         {/* Main Scientific Stage */}
         <section className="space-y-5 min-w-0">
-          <Sigma0Canvas field={liveField} stabilityClass={previewClass} tkeOn={params.tke} />
+          <Sigma0Canvas
+            field={liveField}
+            stabilityClass={previewClass}
+            tkeOn={params.tke}
+            uInf={params.u_inf}
+            looks={params.looks}
+            seed={params.seed}
+            yawDeg={params.yaw_deg}
+            snapshot={snapshot}
+          />
 
           {/* Live Readout Row — Always visible immediately */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
