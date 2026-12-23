@@ -10,6 +10,178 @@ export interface RepoFileEntry {
   content: string;
 }
 
+const DATA_CARDS: Array<{
+  id: string;
+  slug: string;
+  title: string;
+  arm: string;
+  source: string;
+  doiOrUrl: string;
+  licence: string;
+  accessRoute: string;
+  attribution: string;
+}> = [
+  {
+    id: 'D01',
+    slug: 'D01_sentinel1_grd_princess_amalia',
+    title: 'Sentinel-1A/B IW GRD Scenes over Princess Amalia',
+    arm: 'Arm A (SAR deficit/recovery)',
+    source: 'Copernicus Data Space Ecosystem (CDSE)',
+    doiOrUrl: 'https://dataspace.copernicus.eu/ [VERIFY exact product query]',
+    licence: 'Copernicus Sentinel Data Terms (free and open, attribution required)',
+    accessRoute: 'CDSE OData / S3 API (free account required)',
+    attribution: 'Contains modified Copernicus Sentinel data [YEAR].',
+  },
+  {
+    id: 'D02',
+    slug: 'D02_princess_amalia_scada',
+    title: 'Princess Amalia Wind Farm SCADA Time Series',
+    arm: 'Arm A (SAR deficit/recovery)',
+    source: 'Princess Amalia / public research mirror [VERIFY portal]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "Princess Amalia wind farm SCADA open dataset"]',
+    licence: '[VERIFY dataset licence before redistribution]',
+    accessRoute: 'Institutional request or public research archive [VERIFY]',
+    attribution: 'Princess Amalia Wind Farm SCADA dataset [VERIFY exact citation].',
+  },
+  {
+    id: 'D03',
+    slug: 'D03_era5_single_levels',
+    title: 'ERA5 Hourly Single-Level Reanalysis (10 m wind, SST, heat flux)',
+    arm: 'Arm A (stability binning)',
+    source: 'ECMWF Copernicus Climate Data Store (CDS)',
+    doiOrUrl: 'https://cds.climate.copernicus.eu/ [VERIFY ERA5 dataset DOI]',
+    licence: 'Licence to Use Copernicus Products (free, attribution required)',
+    accessRoute: 'CDS API (free account + CDSAPI_KEY in local .env)',
+    attribution: 'Hersbach et al., ERA5 reanalysis, generated using Copernicus Climate Change Service information [YEAR].',
+  },
+  {
+    id: 'D04',
+    slug: 'D04_smarteole_wake_steering',
+    title: 'SMARTEOLE Field Wake-Steering Trial (Sole du Moulin Vieux)',
+    arm: 'Arm B (yaw deflection & power)',
+    source: 'NREL / ENGIE Green public archive [VERIFY exact release]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "SMARTEOLE wake steering open dataset NREL"]',
+    licence: '[VERIFY exact open-data licence on archive page]',
+    accessRoute: 'Public archive download [VERIFY]',
+    attribution: 'SMARTEOLE wake-steering field campaign dataset [VERIFY exact citation].',
+  },
+  {
+    id: 'D05',
+    slug: 'D05_hill_of_towie_trial',
+    title: 'Hill of Towie Wind-Farm Wake-Steering Benchmark',
+    arm: 'Arm B (yaw deflection & power)',
+    source: 'RES / public benchmark archive [VERIFY]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "Hill of Towie wake steering dataset"]',
+    licence: '[VERIFY licence terms]',
+    accessRoute: 'Public repository or request [VERIFY]',
+    attribution: 'Hill of Towie wake-steering benchmark dataset [VERIFY exact citation].',
+  },
+  {
+    id: 'D06',
+    slug: 'D06_wind_tunnel_yawed_wake',
+    title: 'Wind-Tunnel Yawed-Turbine Wake Measurements',
+    arm: 'Arm B (deflection / near-wake validation)',
+    source: 'Academic wind-tunnel dataset [VERIFY exact source]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "Bastankhah Porte-Agel wind tunnel yawed wake data"]',
+    licence: '[VERIFY CC-BY / academic licence]',
+    accessRoute: 'Journal supplementary archive / Zenodo [VERIFY]',
+    attribution: '[VERIFY exact authors, year, and Zenodo/journal attribution string].',
+  },
+  {
+    id: 'D07',
+    slug: 'D07_iea_15mw_reference',
+    title: 'IEA Wind 15 MW Reference Wind Turbine Model',
+    arm: 'Arm B (OpenFAST / FAST.Farm loads)',
+    source: 'IEA Wind Task 37 / NREL GitHub',
+    doiOrUrl: 'https://github.com/IEAWindTask37/IEA-15-240-RWT [VERIFY release tag]',
+    licence: 'Apache-2.0 [VERIFY repo LICENSE file]',
+    accessRoute: 'Git clone / GitHub release archive',
+    attribution: 'Gaertner et al., IEA Wind TCP Task 37: Definition of the IEA 15-Megawatt Offshore Reference Wind Turbine [VERIFY citation].',
+  },
+  {
+    id: 'D08',
+    slug: 'D08_cmod5n_reference_table',
+    title: 'CMOD5.N GMF Coefficients & Reference Verification Table',
+    arm: 'Tier 2 GMF replacement',
+    source: 'ECMWF / KNMI reference implementation [VERIFY]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "Hersbach 2007 CMOD5.N ECMWF technical memorandum"]',
+    licence: '[VERIFY source code licence]',
+    accessRoute: 'Official ECMWF / KNMI reference distribution [VERIFY]',
+    attribution: 'Hersbach, CMOD5.N geophysical model function [VERIFY exact citation].',
+  },
+  {
+    id: 'D09',
+    slug: 'D09_fino1_met_mast',
+    title: 'FINO1 Offshore Meteorological Mast (stability & TI reference)',
+    arm: 'Arm A / Tier 2 calibration',
+    source: 'BSH / FINO Database',
+    doiOrUrl: 'https://fino.bsh.de/ [VERIFY portal terms]',
+    licence: 'Free for non-commercial research with registration [VERIFY]',
+    accessRoute: 'FINO portal registration and download',
+    attribution: 'FINO1 meteorological mast data, German Federal Maritime and Hydrographic Agency (BSH).',
+  },
+  {
+    id: 'D10',
+    slug: 'D10_synthetic_canonical_fixture',
+    title: 'WAKESAR Canonical Synthetic Parity Fixture',
+    arm: 'Tier 1 synthetic self-consistency (Arm: none)',
+    source: 'Generated in-repo from src/repo/pythonRepo.ts',
+    doiOrUrl: 'tests/fixtures/canonical_node_parity.json (local repository file)',
+    licence: 'Same as repository',
+    accessRoute: 'Bundled directly in Tier 1 ZIP (offline)',
+    attribution: 'WAKESAR synthetic toy-operator fixture (not atmospheric measurements).',
+  },
+];
+
+function buildDataCardFiles(): RepoFileEntry[] {
+  const indexLines = [
+    '# Dataset Cards (D01–D10)',
+    '',
+    '> Synthetic self-consistency test - toy operator - not a measurement of the atmosphere',
+    '',
+    'No external datasets are bundled in Tier 1 (except synthetic fixture `D10`). Unverified portals and DOIs are explicitly marked `[VERIFY]`.',
+    '',
+    '| ID | File | Arm / Role |',
+    '| :--- | :--- | :--- |',
+    ...DATA_CARDS.map((d) => `| ${d.id} | \`data_cards/${d.slug}.md\` | ${d.arm} |`),
+    '',
+  ];
+
+  const cards: RepoFileEntry[] = [
+    {
+      path: 'data_cards/README.md',
+      tier: 'Tier 1',
+      summary: 'Index of dataset cards D01–D10 with explicit [VERIFY] provenance markers.',
+      content: indexLines.join('\n'),
+    },
+  ];
+
+  for (const d of DATA_CARDS) {
+    cards.push({
+      path: `data_cards/${d.slug}.md`,
+      tier: d.id === 'D10' ? 'Tier 1' : 'Tier 2',
+      summary: `Dataset card ${d.id}: ${d.title}.`,
+      content: [
+        `# ${d.id} — ${d.title}`,
+        '',
+        `- **Arm / role:** ${d.arm}`,
+        `- **Source:** ${d.source}`,
+        `- **DOI or URL:** ${d.doiOrUrl}`,
+        `- **Licence:** ${d.licence}`,
+        `- **Access route:** ${d.accessRoute}`,
+        '- **Download date:** YYYY-MM-DD (pending download)',
+        '- **Checksum:** sha256: <pending>',
+        `- **Required attribution string:** ${d.attribution}`,
+        '',
+        '> Note: Entries marked `[VERIFY]` must be confirmed against the upstream portal before Arm A / Arm B runs.',
+        '',
+      ].join('\n'),
+    });
+  }
+
+  return cards;
+}
+
 /**
  * Single source of truth for BOTH the in-app code inspector AND the downloadable .zip archive.
  * Prevents any drift between displayed code and exported Python repository.
@@ -18,9 +190,10 @@ export function buildPythonRepoFiles(): RepoFileEntry[] {
   const cfgHash = computeConfigHash(CANONICAL_CONFIG);
   const parityFixture = JSON.stringify(
     {
-      note: 'Canonical Node parity fixture for T14b. Regenerate if CANONICAL_CONFIG changes.',
+      note: 'Canonical Node parity fixture. T14b verifies config_hash, tolerance_rel metadata, and 32-bit mulberry32 integer stream; full payload parity comparison runs only in TypeScript (T14a).',
       config_hash: cfgHash,
       tolerance_rel: 1e-9,
+      mulberry32_raw_1729_first5: [407404394, 260702121, 2440835833, 4224652862, 3381236756],
       seeds: {
         '1729': JSON.parse(computeParityPayloadForSeed(1729)),
         '42': JSON.parse(computeParityPayloadForSeed(42)),
@@ -31,12 +204,31 @@ export function buildPythonRepoFiles(): RepoFileEntry[] {
     2
   );
 
+  const readmeMd = `# WAKESAR Research Repository
+
+> Synthetic self-consistency test - toy operator - not a measurement of the atmosphere
+
+> Arm: none — synthetic. Arm A (Princess Amalia SAR+SCADA) validates deficit/recovery; Arm B (SMARTEOLE / Hill of Towie / tunnel + IEA 15 MW) validates yaw and loads. No open dataset provides co-located SAR and a wake-steering trial.
+
+This workbench runs a toy observation operator (toy log-law, CMOD5.N-inspired, NOT CMOD5.N; no FLORIS, no OpenFAST, no real SAR tiles), and real-data modules are Tier 2 skeletons raising \`NotImplementedError\`.
+
+## Quickstart (Tier 1, offline)
+
+\`\`\`bash
+python scripts/check_env.py
+python scripts/run_mvp.py
+pytest tests/test_tier1.py
+\`\`\`
+
+See \`STATUS.md\` for exact test-to-tier mapping and \`data_cards/\` for dataset provenance cards \`D01\`–\`D10\`.
+`;
+
   const statusMd = `# WAKESAR Repository Status Manifest
 
 Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`).
 
 > **Important honesty note:** Tier 1 \`scripts/run_mvp.py\` does **NOT** call FLORIS, CMOD5.N, or OpenFAST.
-> It executes the self-contained **toy operator** offline for self-consistency verification.
+> It executes the self-contained **toy operator** offline and writes \`out/report.md\`, \`out/summary.json\`, and four SVG figures under \`out/figures/\`.
 
 ## Test-to-Tier Mapping
 
@@ -57,7 +249,7 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 - \`T6d\` — \`relWidth\` nominal-floor edge cases (negative, zero, near-zero)
 - \`T12\` — Smoke end-to-end
 - \`T13-P\` — Python same-seed determinism
-- \`T14b\` — Fixture \`config_hash\` check + 32-bit \`mulberry32\` integer-stream parity + Python-vs-Node payload parity (**rel tol \`1e-9\`**)
+- \`T14b\` — fixture \`config_hash\` + \`tolerance_rel == 1e-9\` metadata + 32-bit integer-stream parity; payload comparison performed only in the TypeScript engine (\`T14a\`)
 
 ### Python Tier 2 — Skeleton (\`NotImplementedError\` + blocking \`TODO\`)
 - \`T1b\` — Real CMOD5.N reference point
@@ -66,16 +258,26 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 ### Web Repo (TypeScript)
 - \`T13-JS\` — Browser determinism
 - \`T14a\` — Node-vs-browser parity (runnable via **"Verify parity (T14a)"** in Research Pack)
-- Mirrors of \`T2b\`, \`T2c\`, \`T2d\`, \`T2e\`, \`T2f\`, \`T6b\`, \`T6c\`, \`T6d\`
+- \`CFG-YAML\` — Asserts \`configs/default.yaml\` on disk equals \`configToYaml(CANONICAL_CONFIG)\`
+- Mirrors of \`T1a\`, \`T2b\`, \`T2c\`, \`T2d\`, \`T2e\`, \`T2f\`, \`T6b\`, \`T6c\`, \`T6d\` (runnable via \`npm run test:web\`)
 
-## T14b Parity Rules
+## T14b Parity Scope (Honest Statement)
 - Fixture file: \`tests/fixtures/canonical_node_parity.json\` (expected \`config_hash\`: \`${cfgHash}\`)
+- \`pytest tests/test_tier1.py\` executes \`test_T14b_fixture_hash_and_integer_stream\`, which verifies \`config_hash\`, fixture metadata (\`tolerance_rel == 1e-9\`), and exact 32-bit \`mulberry32\` integer-stream parity against JavaScript (\`imul32\` + \`& 0xFFFFFFFF\`).
+- Full canonical payload parity comparison is performed only in the TypeScript engine (\`T14a\`).
 - Any edit to Canonical Illustrative Defaults invalidates the fixture; regenerate before running \`T14b\`.
-- Ported PRNG: 32-bit \`mulberry32\` using \`& 0xFFFFFFFF\` masking and explicit \`imul32\` helper.
-- \`T14b\` runs an integer-stream parity check BEFORE float payload comparison at relative tolerance \`1e-9\`.
+
+## Dataset Cards
+- \`data_cards/README.md\` and \`data_cards/D01_*.md\` through \`D10_*.md\` document sources, DOIs/URLs (marked \`[VERIFY]\` where unconfirmed), licences, access routes, download/checksum placeholders, and attribution strings.
 `;
 
   const files: RepoFileEntry[] = [
+    {
+      path: 'README.md',
+      tier: 'Tier 1',
+      summary: 'Calibrated README with verbatim synthetic & Arm A/B disclaimers.',
+      content: readmeMd,
+    },
     {
       path: 'STATUS.md',
       tier: 'Tier 1',
@@ -85,7 +287,7 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
     {
       path: 'pyproject.toml',
       tier: 'Tier 1',
-      summary: 'Minimal CPU-only Python package configuration (no GPU deps).',
+      summary: 'Minimal CPU-only Python package configuration with src-layout pytest & setuptools discovery.',
       content: `[build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
@@ -99,6 +301,13 @@ dependencies = ["numpy>=1.24", "pyyaml>=6.0"]
 [project.optional-dependencies]
 dev = ["pytest>=7.4"]
 server = ["fastapi>=0.110", "uvicorn>=0.27"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
 `,
     },
     {
@@ -117,6 +326,12 @@ WAKESAR_OUT_DIR=out
       tier: 'Tier 1',
       summary: 'Canonical illustrative defaults matching the web workbench.',
       content: configToYaml(CANONICAL_CONFIG),
+    },
+    {
+      path: 'src/wakesar/__init__.py',
+      tier: 'Tier 1',
+      summary: 'WAKESAR Tier 1 package marker.',
+      content: '"""WAKESAR Tier 1 synthetic toy-operator research package."""\n',
     },
     {
       path: 'src/wakesar/operator/toy.py',
@@ -235,7 +450,8 @@ def health():
       tier: 'Tier 1',
       summary: 'Checks Python, numpy, pyyaml, and reports Tier 2 tools honestly.',
       content: `"""Environment probe for WAKESAR Tier 1."""
-import importlib, sys
+import importlib.util
+import sys
 
 print(f"Python: {sys.version.split()[0]}")
 for mod in ["numpy", "yaml", "pytest", "fastapi"]:
@@ -247,21 +463,218 @@ print("Tier 2 tools (OpenFAST, FAST.Farm, FLORIS, SNAP): not bundled in Tier 1."
     {
       path: 'scripts/run_mvp.py',
       tier: 'Tier 1',
-      summary: 'Offline Tier 1 toy MVP runner (explicitly does NOT call FLORIS).',
-      content: `"""Tier 1 offline MVP runner. Explicitly does NOT call FLORIS or CMOD5.N."""
-from wakesar.operator.toy import eval_worked_delta_sigma0
+      summary: 'Offline Tier 1 toy MVP runner writing report.md, summary.json, and 4 SVGs (no FLORIS).',
+      content: `"""Tier 1 offline MVP runner. Explicitly does NOT call FLORIS, CMOD5.N, or OpenFAST."""
+from __future__ import annotations
+import json
+import math
+import sys
+from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from wakesar.operator.toy import eval_worked_delta_sigma0, k_effective, toy_log_law_sigma0
+
+SYNTHETIC_BANNER = (
+    "Synthetic self-consistency test - toy operator - not a measurement of the atmosphere"
+)
 ARM_DISCLAIMER = (
     "Arm: none — synthetic. Arm A (Princess Amalia SAR+SCADA) validates deficit/recovery; "
     "Arm B (SMARTEOLE / Hill of Towie / tunnel + IEA 15 MW) validates yaw and loads. "
     "No open dataset provides co-located SAR and a wake-steering trial."
 )
+TOY_LABEL = "toy log-law (CMOD5.N-inspired, NOT CMOD5.N)"
+
+CLASSES = [
+    ("U", 0.72, 0.08),
+    ("N", 0.55, 0.12),
+    ("S", 0.28, 0.38),
+    ("VS", 0.18, 0.48),
+]
+
+
+def _svg_wrap(title: str, body: str) -> str:
+    return (
+        f'<svg viewBox="0 0 540 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{title}">'
+        f'<rect width="540" height="220" fill="#faf9f6"/>'
+        f'<text x="18" y="20" font-size="11" font-family="ui-monospace,monospace" fill="#1c1f1e">{title}</text>'
+        f'<text x="522" y="20" text-anchor="end" font-size="9" font-family="ui-monospace,monospace" fill="#59605e">{TOY_LABEL}</text>'
+        f'{body}</svg>\\n'
+    )
+
+
+def _write_figures(fig_dir: Path, rows: list[dict]) -> list[str]:
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+
+    # 1. Sign-flip curve
+    pts = []
+    for i in range(41):
+        d = -0.8 + 1.3 * i / 40.0
+        u10 = 9.0 * (1.0 + 0.25 * d)
+        ds = toy_log_law_sigma0(u10) - toy_log_law_sigma0(9.0)
+        x = 55.0 + ((d + 0.8) / 1.3) * 455.0
+        y = 185.0 - ((ds + 1.0) / 1.6) * 140.0
+        pts.append(f"{x:.1f},{y:.1f}")
+    zero_y = 185.0 - (1.0 / 1.6) * 140.0
+    dots = []
+    for r in rows:
+        x = 55.0 + ((r["d_surf"] + 0.8) / 1.3) * 455.0
+        y = 185.0 - ((r["delta_sigma0_db"] + 1.0) / 1.6) * 140.0
+        col = "#5d6b4a" if r["delta_sigma0_db"] > 0 else "#4b606c"
+        dots.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{col}"/>')
+        dots.append(
+            f'<text x="{x + 6:.1f}" y="{y - 5:.1f}" font-size="9" font-family="ui-monospace,monospace" fill="#1c1f1e">'
+            f'{r["stabilityClass"]} ({r["delta_sigma0_db"]:+.3f} dB)</text>'
+        )
+    f1 = fig_dir / "fig_sign_flip.svg"
+    f1.write_text(
+        _svg_wrap(
+            "Stability Sign-Flip Curve",
+            f'<line x1="55" y1="{zero_y:.1f}" x2="510" y2="{zero_y:.1f}" stroke="#a2947c" stroke-dasharray="4 3"/>'
+            f'<polyline points="{" ".join(pts)}" fill="none" stroke="#3f5c5a" stroke-width="2"/>'
+            + "".join(dots),
+        ),
+        encoding="utf-8",
+    )
+    written.append(f"figures/{f1.name}")
+
+    # 2. Downstream centreline recovery profile
+    k_eff = k_effective(1.0, 0.08)
+    prof_lines = []
+    colors = {"U": "#8c4a3f", "N": "#4b606c", "S": "#5d6b4a", "VS": "#8a6a3c"}
+    for r in rows:
+        p = []
+        for i in range(28):
+            xd = 1.0 + 13.0 * i / 27.0
+            decay = 1.0 / ((1.0 + k_eff * (xd - 1.0) / 0.5) ** 2)
+            u10 = 9.0 * (1.0 + 0.25 * r["d_surf"] * decay)
+            ds = toy_log_law_sigma0(u10) - toy_log_law_sigma0(9.0)
+            x = 55.0 + ((xd - 1.0) / 13.0) * 455.0
+            y = 115.0 - ds * 65.0
+            p.append(f"{x:.1f},{max(35.0, min(195.0, y)):.1f}")
+        prof_lines.append(
+            f'<polyline points="{" ".join(p)}" fill="none" stroke="{colors[r["stabilityClass"]]}" stroke-width="2"/>'
+        )
+    f2 = fig_dir / "fig_recovery_profile.svg"
+    f2.write_text(
+        _svg_wrap(
+            "Downstream Centreline Recovery (x/D)",
+            '<line x1="55" y1="115" x2="510" y2="115" stroke="#a2947c" stroke-dasharray="4 3"/>' + "".join(prof_lines),
+        ),
+        encoding="utf-8",
+    )
+    written.append(f"figures/{f2.name}")
+
+    # 3. Class 10 m wind speed bars
+    bars = []
+    for idx, r in enumerate(rows):
+        bx = 75 + idx * 110
+        h = max(4.0, (r["u10_ms"] - 6.0) * 32.0)
+        by = 185.0 - h
+        bars.append(f'<rect x="{bx}" y="{by:.1f}" width="54" height="{h:.1f}" fill="#3f5c5a"/>')
+        bars.append(
+            f'<text x="{bx + 27}" y="202" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#1c1f1e">{r["stabilityClass"]}</text>'
+        )
+        bars.append(
+            f'<text x="{bx + 27}" y="{by - 6:.1f}" text-anchor="middle" font-size="9" font-family="ui-monospace,monospace" fill="#1c1f1e">{r["u10_ms"]:.3f} m/s</text>'
+        )
+    f3 = fig_dir / "fig_class_u10.svg"
+    f3.write_text(_svg_wrap("Near-Surface Wind U10 by Stability Class", "".join(bars)), encoding="utf-8")
+    written.append(f"figures/{f3.name}")
+
+    # 4. Observable difference d_surf bars
+    dbars = []
+    mid = 115.0
+    for idx, r in enumerate(rows):
+        bx = 75 + idx * 110
+        h = r["d_surf"] * 90.0
+        y = mid - h if h >= 0 else mid
+        col = "#5d6b4a" if h >= 0 else "#4b606c"
+        dbars.append(f'<rect x="{bx}" y="{y:.1f}" width="54" height="{abs(h):.1f}" fill="{col}"/>')
+        dbars.append(
+            f'<text x="{bx + 27}" y="202" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#1c1f1e">{r["stabilityClass"]}</text>'
+        )
+        dbars.append(
+            f'<text x="{bx + 27}" y="{(y - 6) if h >= 0 else (y + abs(h) + 12):.1f}" text-anchor="middle" font-size="9" font-family="ui-monospace,monospace" fill="#1c1f1e">{r["d_surf"]:+.2f}</text>'
+        )
+    f4 = fig_dir / "fig_d_surf.svg"
+    f4.write_text(
+        _svg_wrap(
+            "Observable d_surf = c_tke - coupling",
+            f'<line x1="55" y1="{mid}" x2="510" y2="{mid}" stroke="#a2947c" stroke-dasharray="4 3"/>' + "".join(dbars),
+        ),
+        encoding="utf-8",
+    )
+    written.append(f"figures/{f4.name}")
+
+    return written
+
+
+def main() -> None:
+    out_dir = ROOT / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for cls, coup, tke in CLASSES:
+        u10, delta = eval_worked_delta_sigma0(coup, tke)
+        rows.append(
+            {
+                "stabilityClass": cls,
+                "coupling": coup,
+                "c_tke": tke,
+                "d_surf": round(tke - coup, 6),
+                "u10_ms": round(u10, 6),
+                "delta_sigma0_db": round(delta, 6),
+                "regime": "speed-up" if delta > 0 else "deficit",
+            }
+        )
+
+    figures = _write_figures(out_dir / "figures", rows)
+    summary = {
+        "kind": "mvp",
+        "execution": "python",
+        "physics": "toy",
+        "config_hash": "${cfgHash}",
+        "synthetic_banner": SYNTHETIC_BANNER,
+        "arm_disclaimer": ARM_DISCLAIMER,
+        "toy_log_law_label": TOY_LABEL,
+        "classResponses": rows,
+        "figures": figures,
+        "sign_flip_present": any(r["delta_sigma0_db"] < 0 for r in rows) and any(r["delta_sigma0_db"] > 0 for r in rows),
+        "notes": "Offline Tier 1 toy runner; does NOT call FLORIS, CMOD5.N, or OpenFAST.",
+    }
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\\n", encoding="utf-8")
+
+    lines = [
+        "# WAKESAR Tier 1 MVP Report (Python)",
+        "",
+        f"> {SYNTHETIC_BANNER}",
+        f"> {ARM_DISCLAIMER}",
+        "",
+        f"- **Engine:** python · toy operator (\`{TOY_LABEL}\`)",
+        f"- **Sign flip present:** {summary['sign_flip_present']}",
+        "",
+        "| Class | coupling | c_tke | d_surf | U10 [m/s] | Δσ⁰ [dB] | Regime |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | :--- |",
+    ]
+    for r in rows:
+        lines.append(
+            f'| {r["stabilityClass"]} | {r["coupling"]:.2f} | {r["c_tke"]:.2f} | {r["d_surf"]:+.2f} | {r["u10_ms"]:.4f} | {r["delta_sigma0_db"]:+.4f} | {r["regime"]} |'
+        )
+    lines.extend(["", "## Figures", *[f"- \`{p}\`" for p in figures], ""])
+    (out_dir / "report.md").write_text("\\n".join(lines), encoding="utf-8")
+
+    print(ARM_DISCLAIMER)
+    for r in rows:
+        print(f'  {r["stabilityClass"]}: U10={r["u10_ms"]:.4f} m/s, delta_sigma0={r["delta_sigma0_db"]:+.4f} dB (toy log-law)')
+    print(f"Wrote out/report.md, out/summary.json, and {len(figures)} SVG figures under out/figures/.")
+
 
 if __name__ == "__main__":
-    print(ARM_DISCLAIMER)
-    for cls, coup, tke in [("U", 0.72, 0.08), ("N", 0.55, 0.12), ("S", 0.28, 0.38), ("VS", 0.18, 0.48)]:
-        u10, d = eval_worked_delta_sigma0(coup, tke)
-        print(f"  {cls}: U10={u10:.4f} m/s, delta_sigma0={d:+.4f} dB (toy log-law)")
+    main()
 `,
     },
     {
@@ -279,13 +692,13 @@ if __name__ == "__main__":
     {
       path: 'tests/fixtures/canonical_node_parity.json',
       tier: 'Tier 1',
-      summary: 'Committed Node parity fixture with embedded config_hash for T14b.',
+      summary: 'Committed Node parity fixture with embedded config_hash and mulberry32 integer stream.',
       content: parityFixture,
     },
     {
       path: 'tests/test_tier1.py',
       tier: 'Tier 1',
-      summary: 'Executable Tier 1 pytest suite (T1a, T2a–T2f, T3–T6d, T12, T13-P, T14b).',
+      summary: 'Executable Tier 1 pytest suite (T14b checks config_hash, tol metadata, and 32-bit integer stream only).',
       content: `"""WAKESAR Tier 1 offline test suite."""
 import json
 from pathlib import Path
@@ -334,15 +747,19 @@ def test_T13P_prng_determinism():
     g2 = mulberry32_raw(1729)
     assert [next(g1) for _ in range(5)] == [next(g2) for _ in range(5)]
 
-def test_T14b_fixture_hash_and_prng():
+def test_T14b_fixture_hash_and_integer_stream():
+    """Verify fixture config_hash, tolerance_rel metadata, and 32-bit mulberry32 integer stream.
+
+    Full canonical payload parity comparison is performed only in the TypeScript engine (T14a).
+    """
     fx = json.loads((Path(__file__).parent / "fixtures" / "canonical_node_parity.json").read_text())
     assert fx["config_hash"] == "${cfgHash}", "Canonical fixture hash mismatch!"
     assert fx["tolerance_rel"] == 1e-9
-    # Verify integer stream first before float comparisons
     gen = mulberry32_raw(1729)
-    assert isinstance(next(gen), int)
+    assert [next(gen) for _ in range(5)] == fx["mulberry32_raw_1729_first5"]
 `,
     },
+    ...buildDataCardFiles(),
     {
       path: 'src/wakesar/ingest/cdse_era5.py',
       tier: 'Tier 2',

@@ -122,7 +122,7 @@ const JURY_QA: Array<{ q: string; a: string }> = [
   },
   {
     q: 'What if someone edits Config defaults and runs Python test T14b?',
-    a: 'The committed parity fixture embeds config_hash. T14b checks the hash first and fails immediately with a regeneration hint if defaults diverged, before checking 32-bit mulberry32 integer parity and 1e-9 float parity.',
+    a: 'The committed parity fixture embeds config_hash. T14b checks the hash and tolerance metadata first, then verifies 32-bit mulberry32 integer-stream parity against JS; full payload comparison runs only in the TypeScript engine (T14a).',
   },
   {
     q: 'Can this tool control real wind turbines?',
@@ -383,7 +383,7 @@ export const ResearchPackTab: React.FC<ResearchPackTabProps> = ({
                 ['G2', 'd_surf reparameterised CI sound; T2c & T2e green.'],
                 ['G3', 'Grid invariance passes T2d (no 1/√P collapse).'],
                 ['G4', 'Node/browser parity T14a byte-identical on 3 seeds.'],
-                ['G5', 'External Python env passes T14b at 1e-9 rel tol.'],
+                ['G5', 'External Python env passes T14b (hash, tol metadata, mulberry32 int stream).'],
               ].map(([id, desc]) => (
                 <div key={id} className="p-2.5 border border-line rounded-[4px] bg-paper">
                   <div className="font-mono font-semibold text-ink">{id}</div>
@@ -491,7 +491,7 @@ export const ResearchPackTab: React.FC<ResearchPackTabProps> = ({
                 <strong className="text-ink">Determinism scope:</strong> Node ↔ Browser parity (<span className="font-mono">T14a</span>) checks byte-identical canonical JSON across seeds <span className="font-mono">{'{1729, 42, 99999}'}</span> (ECMA-262 IEEE-754 double, sorted keys, 6 sig figs, excludes <span className="font-mono">runtime_s/execution/physics/ts/host</span>).
               </div>
               <div>
-                <strong className="text-ink">Python parity (<span className="font-mono">T14b</span>):</strong> Fixture <span className="font-mono">tests/fixtures/canonical_node_parity.json</span> embeds <span className="font-mono">config_hash = {canonicalHash}</span>. Uses explicit 32-bit <span className="font-mono">mulberry32</span> (<span className="font-mono">imul32</span>) integer-stream verification followed by float comparison at relative tolerance <span className="font-mono">1e-9</span>.
+                <strong className="text-ink">Python <span className="font-mono">T14b</span> scope:</strong> Fixture <span className="font-mono">tests/fixtures/canonical_node_parity.json</span> embeds <span className="font-mono">config_hash = {canonicalHash}</span>. <span className="font-mono">test_T14b_fixture_hash_and_integer_stream</span> checks <span className="font-mono">config_hash</span>, <span className="font-mono">tolerance_rel = 1e-9</span> metadata, and exact 32-bit <span className="font-mono">mulberry32</span> integer-stream parity; full payload comparison is performed only in TypeScript (<span className="font-mono">T14a</span>).
               </div>
             </div>
 

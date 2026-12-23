@@ -1,6 +1,6 @@
 {
   "name": "WAKESAR Workbench",
-  "description": "Scientific workbench for synthetic SAR wind-farm wake observation, stability-driven sign reversal, parameter identifiability, and downloadable two-tier Python research repository.",
+  "description": "Synthetic self-consistency test - toy operator - not a measurement of the atmosphere. Runs a toy observation operator (toy log-law, CMOD5.N-inspired, NOT CMOD5.N; no FLORIS, no OpenFAST, no real SAR tiles); real-data modules are Tier 2 skeletons raising NotImplementedError.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

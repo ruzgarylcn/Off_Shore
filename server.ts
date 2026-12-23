@@ -78,18 +78,118 @@ function yieldTick(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
+function isSafeRelPath(relPath: string): boolean {
+  if (!relPath || relPath.includes('\0') || relPath.includes('\\')) return false;
+  if (path.isAbsolute(relPath) || /^[a-zA-Z]:/.test(relPath)) return false;
+  return !relPath.split('/').some((seg) => seg === '..' || seg === '');
+}
+
+function collectRunFilesRecursive(baseDir: string, currentDir = baseDir): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+    const full = path.join(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectRunFilesRecursive(baseDir, full));
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, full).split(path.sep).join('/');
+      if (rel !== 'descriptor.json') out.push(rel);
+    }
+  }
+  return out.sort();
+}
+
+function mimeForExt(filePath: string): string {
+  const ext = path.extname(filePath).toLowerCase();
+  const mimeMap: Record<string, string> = {
+    '.json': 'application/json',
+    '.md': 'text/markdown',
+    '.csv': 'text/csv',
+    '.svg': 'image/svg+xml',
+    '.txt': 'text/plain',
+  };
+  return mimeMap[ext] ?? 'application/octet-stream';
+}
+
+function loadRunBundleFromDisk(id: string): {
+  descriptor: RunDescriptor;
+  summary: unknown;
+  reportMd: string;
+  figures: Array<{ id: string; title: string; caption: string; svg: string }>;
+  files: Array<{ name: string; mime: string; content: string }>;
+} | null {
+  if (!id || id.includes('\0') || id.includes('\\') || id.includes('/') || id === '..' || id === '.') {
+    return null;
+  }
+  const candidateDir = path.resolve(RUNS_DIR, id);
+  let realRunsDir: string;
+  let realDir: string;
+  try {
+    realRunsDir = fs.realpathSync(RUNS_DIR);
+    if (!fs.existsSync(candidateDir)) return null;
+    realDir = fs.realpathSync(candidateDir);
+  } catch {
+    return null;
+  }
+  if (!realDir.startsWith(realRunsDir + path.sep)) return null;
+
+  const descPath = path.join(realDir, 'descriptor.json');
+  const summaryPath = path.join(realDir, 'summary.json');
+  if (!fs.existsSync(descPath) || !fs.existsSync(summaryPath)) return null;
+
+  const descriptor = JSON.parse(fs.readFileSync(descPath, 'utf8')) as RunDescriptor;
+  const summary = JSON.parse(fs.readFileSync(summaryPath, 'utf8')) as {
+    figuresMeta?: Array<{ id: string; title: string; caption: string }>;
+  };
+  const reportPath = path.join(realDir, 'report.md');
+  const reportMd = fs.existsSync(reportPath) ? fs.readFileSync(reportPath, 'utf8') : '';
+
+  const relNames = collectRunFilesRecursive(realDir);
+  const files = relNames.map((rel) => {
+    const abs = path.join(realDir, rel);
+    return {
+      name: rel,
+      mime: mimeForExt(abs),
+      content: fs.readFileSync(abs, 'utf8'),
+    };
+  });
+
+  const metaById = new Map((summary.figuresMeta ?? []).map((m) => [m.id, m]));
+  const figures = files
+    .filter((f) => f.name.endsWith('.svg'))
+    .map((f) => {
+      const figId = path.basename(f.name, '.svg');
+      const meta = metaById.get(figId);
+      return {
+        id: figId,
+        title: meta?.title ?? figId,
+        caption: meta?.caption ?? '',
+        svg: f.content,
+      };
+    });
+
+  return { descriptor, summary, reportMd, figures, files };
+}
+
 function writeRunArtifacts(bundle: ArtifactBundle): void {
-  const dir = path.join(RUNS_DIR, bundle.descriptor.id);
+  const dir = path.resolve(RUNS_DIR, path.basename(bundle.descriptor.id));
   fs.mkdirSync(dir, { recursive: true });
+  const realDir = fs.realpathSync(dir);
   fs.writeFileSync(
-    path.join(dir, 'descriptor.json'),
+    path.join(realDir, 'descriptor.json'),
     JSON.stringify(bundle.descriptor, null, 2),
     'utf8'
   );
   for (const f of bundle.files) {
-    // Strictly sanitize filename (single basename only)
-    const safeName = path.basename(f.name);
-    fs.writeFileSync(path.join(dir, safeName), f.content, 'utf8');
+    const normalized = f.name.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!isSafeRelPath(normalized)) {
+      throw new Error(`Unsafe artifact relative path refused: ${f.name}`);
+    }
+    const target = path.resolve(realDir, normalized);
+    if (!target.startsWith(realDir + path.sep)) {
+      throw new Error(`Artifact path escapes run directory: ${f.name}`);
+    }
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, f.content, 'utf8');
   }
 }
 
@@ -383,17 +483,22 @@ async function createApp() {
   app.get('/api/run/:id/summary', (req: Request, res: Response) => {
     const id = String(req.params.id);
     const run = runStore.get(id);
-    if (!run || !run.bundle) {
-      sendErr(res, 404, 'SUMMARY_NOT_READY', `Summary for ${id} is not available yet.`, 'Wait until status is done.');
+    if (run && run.bundle) {
+      res.json({
+        descriptor: run.descriptor,
+        summary: run.bundle.summary,
+        reportMd: run.bundle.reportMd,
+        figures: run.bundle.figures,
+        files: run.bundle.files,
+      });
       return;
     }
-    res.json({
-      descriptor: run.descriptor,
-      summary: run.bundle.summary,
-      reportMd: run.bundle.reportMd,
-      figures: run.bundle.figures,
-      files: run.bundle.files,
-    });
+    const diskBundle = loadRunBundleFromDisk(id);
+    if (diskBundle) {
+      res.json(diskBundle);
+      return;
+    }
+    sendErr(res, 404, 'SUMMARY_NOT_READY', `Summary for ${id} is not available yet.`, 'Wait until status is done.');
   });
 
   app.get('/api/results/:kind', (req: Request, res: Response) => {
@@ -425,7 +530,7 @@ async function createApp() {
       return;
     }
     const descriptor = JSON.parse(fs.readFileSync(descPath, 'utf8')) as RunDescriptor;
-    const files = fs.readdirSync(dir).filter((f) => f !== 'descriptor.json');
+    const files = collectRunFilesRecursive(dir);
     res.json({ descriptor, files });
   });
 
