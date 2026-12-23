@@ -122,7 +122,7 @@ const JURY_QA: Array<{ q: string; a: string }> = [
   },
   {
     q: 'What if someone edits Config defaults and runs Python test T14b?',
-    a: 'The committed parity fixture embeds config_hash. T14b checks the hash and tolerance metadata first, then verifies 32-bit mulberry32 integer-stream parity against JS; full payload comparison runs only in the TypeScript engine (T14a).',
+    a: 'The committed parity fixture embeds config_hash. test_T14b_fixture_and_prng_only checks config_hash, tolerance metadata, and 32-bit mulberry32 integer-stream parity; Python-vs-Node payload comparison is performed only by the TypeScript engine (T14a) and is documented here, not executed in Tier 1.',
   },
   {
     q: 'Can this tool control real wind turbines?',
@@ -283,6 +283,48 @@ export const ResearchPackTab: React.FC<ResearchPackTabProps> = ({
               <p className="text-[11px] text-ink-muted">{PLACEHOLDER_COEFF_CAPTION}</p>
             </div>
           </div>
+
+          <div className="border border-line rounded-[6px] bg-surface p-4 space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">
+              Identifiability Explainer (Implementation Order)
+            </h3>
+            <p className="text-[11px] text-ink-muted leading-relaxed">
+              <strong className="text-ink">ClassDiagnostics provenance split:</strong>{' '}
+              <span className="font-mono">sigmaRatio</span>, <span className="font-mono">sigmaRatioSnapped</span>,{' '}
+              <span className="font-mono">sigmaRatioSource</span>, and <span className="font-mono">kappaDisplay</span>{' '}
+              describe the <strong>unreparameterised</strong> operator (hence <span className="font-mono">kappaDisplay = &quot;inf&quot;</span> under exact degeneracy), while{' '}
+              <span className="font-mono">retainedRank</span>, <span className="font-mono">nullSpaceBasis</span>,{' '}
+              <span className="font-mono">residualVariance</span>, and <span className="font-mono">ciScope</span>{' '}
+              describe the <strong>reparameterised fitted</strong> system.
+            </p>
+            <p className="text-[11px] text-ink-muted leading-relaxed">
+              <strong className="text-ink">Correlation-source rule:</strong>{' '}
+              <span className="font-mono">corrPair</span>/<span className="font-mono">corrMax</span>/<span className="font-mono">corrMaxPartner</span>{' '}
+              for <strong>fitted</strong> rows come from the fitted (reparameterised) column-scaled Jacobian; for{' '}
+              <strong>reported-only</strong> rows they come from the unreparameterised Jacobian; for the exact structural pair{' '}
+              <span className="font-mono">corrPair</span> remains the analytic <span className="font-mono">-1</span>.
+            </p>
+            <ol className="list-decimal list-inside space-y-1.5 text-xs text-ink-muted leading-relaxed">
+              <li>
+                <strong className="text-ink">Structural degeneracy detection:</strong> identify exact rank-deficiency from the unreparameterised operator (anti-parallel <span className="font-mono">(c_tke, coupling)</span> columns or zero <span className="font-mono">c_tke</span> column when TKE is off) and record finite <span className="font-mono">sigmaRatio</span> with string <span className="font-mono">kappaDisplay = &quot;inf&quot;</span>.
+              </li>
+              <li>
+                <strong className="text-ink">Recursive reparameterisation onto observable combinations:</strong> map the surface block onto the single free coordinate <span className="font-mono">d_surf = c_tke − coupling</span>; if any residual direction remains below <span className="font-mono">conditionThreshold</span>, reparameterise again or mark participants <span className="font-mono">jointlyIdentifiableOnly</span> with no extra combination reported.
+              </li>
+              <li>
+                <strong className="text-ink"><span className="font-mono">n_obs &gt;= r + minDof</span> guard:</strong> treat <span className="font-mono">n_obs = scenes_per_class</span> as independent scenes (pixel-normalized Jacobian); when degrees of freedom fall short, return <span className="font-mono">null</span> variance and intervals with <span className="font-mono">insufficient-dof</span>.
+              </li>
+              <li>
+                <strong className="text-ink">Physical-unit conversion <span className="font-mono">C_theta = D · C_norm · D</span>:</strong> scale normalized covariance back to physical parameter units before computing Student-<span className="font-mono">t</span> confidence intervals.
+              </li>
+              <li>
+                <strong className="text-ink"><span className="font-mono">relWidth</span> floor rule:</strong> evaluate relative CI width using per-parameter <span className="font-mono">nominalFloor</span>; mark <span className="font-mono">relWidthApplicable = false</span> when <span className="font-mono">|nominal| &lt; floor</span>.
+              </li>
+              <li>
+                <strong className="text-ink">Table rendering, filtering and export:</strong> keep target-parameter rows separate from Derived Identifiable Combinations, enforce the count invariant <span className="font-mono">nRepresented = nFitted − nDerived + nReportedOnly</span>, and export CSV/JSON/SVG artifacts without <span className="font-mono">Infinity</span> or <span className="font-mono">NaN</span>.
+              </li>
+            </ol>
+          </div>
         </div>
       )}
 
@@ -383,7 +425,7 @@ export const ResearchPackTab: React.FC<ResearchPackTabProps> = ({
                 ['G2', 'd_surf reparameterised CI sound; T2c & T2e green.'],
                 ['G3', 'Grid invariance passes T2d (no 1/√P collapse).'],
                 ['G4', 'Node/browser parity T14a byte-identical on 3 seeds.'],
-                ['G5', 'External Python env passes T14b (hash, tol metadata, mulberry32 int stream).'],
+                ['G5', 'External Python env passes test_T14b_fixture_and_prng_only.'],
               ].map(([id, desc]) => (
                 <div key={id} className="p-2.5 border border-line rounded-[4px] bg-paper">
                   <div className="font-mono font-semibold text-ink">{id}</div>
@@ -491,7 +533,7 @@ export const ResearchPackTab: React.FC<ResearchPackTabProps> = ({
                 <strong className="text-ink">Determinism scope:</strong> Node ↔ Browser parity (<span className="font-mono">T14a</span>) checks byte-identical canonical JSON across seeds <span className="font-mono">{'{1729, 42, 99999}'}</span> (ECMA-262 IEEE-754 double, sorted keys, 6 sig figs, excludes <span className="font-mono">runtime_s/execution/physics/ts/host</span>).
               </div>
               <div>
-                <strong className="text-ink">Python <span className="font-mono">T14b</span> scope:</strong> Fixture <span className="font-mono">tests/fixtures/canonical_node_parity.json</span> embeds <span className="font-mono">config_hash = {canonicalHash}</span>. <span className="font-mono">test_T14b_fixture_hash_and_integer_stream</span> checks <span className="font-mono">config_hash</span>, <span className="font-mono">tolerance_rel = 1e-9</span> metadata, and exact 32-bit <span className="font-mono">mulberry32</span> integer-stream parity; full payload comparison is performed only in TypeScript (<span className="font-mono">T14a</span>).
+                <strong className="text-ink">Python <span className="font-mono">T14b</span> scope:</strong> Fixture <span className="font-mono">tests/fixtures/canonical_node_parity.json</span> embeds <span className="font-mono">config_hash = {canonicalHash}</span>. <span className="font-mono">test_T14b_fixture_and_prng_only</span> checks <span className="font-mono">config_hash</span>, <span className="font-mono">tolerance_rel = 1e-9</span> metadata, and exact 32-bit <span className="font-mono">mulberry32</span> integer-stream parity; Python-vs-Node payload comparison is performed only by the TypeScript engine (<span className="font-mono">T14a</span>) and is documented here, not executed in Tier 1.
               </div>
             </div>
 

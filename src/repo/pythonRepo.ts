@@ -19,131 +19,159 @@ const DATA_CARDS: Array<{
   doiOrUrl: string;
   licence: string;
   accessRoute: string;
+  sizeEstimate: string;
+  verifyCheck: string;
   attribution: string;
 }> = [
   {
-    id: 'D01',
-    slug: 'D01_sentinel1_grd_princess_amalia',
-    title: 'Sentinel-1A/B IW GRD Scenes over Princess Amalia',
+    id: 'D1',
+    slug: 'D01_sentinel1_cdse_asf',
+    title: 'Sentinel-1 IW GRD (CDSE / ASF)',
     arm: 'Arm A (SAR deficit/recovery)',
-    source: 'Copernicus Data Space Ecosystem (CDSE)',
-    doiOrUrl: 'https://dataspace.copernicus.eu/ [VERIFY exact product query]',
+    source: 'Copernicus Data Space Ecosystem (CDSE) / Alaska Satellite Facility (ASF)',
+    doiOrUrl: 'https://dataspace.copernicus.eu/ | https://search.asf.alaska.edu/ [VERIFY exact product query]',
     licence: 'Copernicus Sentinel Data Terms (free and open, attribution required)',
-    accessRoute: 'CDSE OData / S3 API (free account required)',
+    accessRoute: 'CDSE OData/S3 API or ASF Vertex API; free account registration required',
+    sizeEstimate: '~0.9–1.7 GB per IW GRD scene (~30–60 GB for 30–40 scenes)',
+    verifyCheck: 'Confirm GeoTIFF/SAFE manifest opens in SNAP/rasterio and CRS covers target farm bounding box.',
     attribution: 'Contains modified Copernicus Sentinel data [YEAR].',
   },
   {
-    id: 'D02',
-    slug: 'D02_princess_amalia_scada',
-    title: 'Princess Amalia Wind Farm SCADA Time Series',
-    arm: 'Arm A (SAR deficit/recovery)',
-    source: 'Princess Amalia / public research mirror [VERIFY portal]',
-    doiOrUrl: '[VERIFY DOI/URL via search: "Princess Amalia wind farm SCADA open dataset"]',
-    licence: '[VERIFY dataset licence before redistribution]',
-    accessRoute: 'Institutional request or public research archive [VERIFY]',
-    attribution: 'Princess Amalia Wind Farm SCADA dataset [VERIFY exact citation].',
-  },
-  {
-    id: 'D03',
-    slug: 'D03_era5_single_levels',
-    title: 'ERA5 Hourly Single-Level Reanalysis (10 m wind, SST, heat flux)',
+    id: 'D2',
+    slug: 'D02_era5_cds',
+    title: 'ERA5 Single-Level Reanalysis (CDS)',
     arm: 'Arm A (stability binning)',
     source: 'ECMWF Copernicus Climate Data Store (CDS)',
-    doiOrUrl: 'https://cds.climate.copernicus.eu/ [VERIFY ERA5 dataset DOI]',
+    doiOrUrl: 'https://cds.climate.copernicus.eu/ [VERIFY ERA5 single-levels DOI]',
     licence: 'Licence to Use Copernicus Products (free, attribution required)',
-    accessRoute: 'CDS API (free account + CDSAPI_KEY in local .env)',
+    accessRoute: 'CDS API; free account registration and local CDSAPI_KEY in .env required',
+    sizeEstimate: '~5–50 MB per regional multi-year hourly NetCDF subset',
+    verifyCheck: 'Verify NetCDF variables u10, v10, sst, sshf, slhf have expected time range and no all-NaN slices.',
     attribution: 'Hersbach et al., ERA5 reanalysis, generated using Copernicus Climate Change Service information [YEAR].',
   },
   {
-    id: 'D04',
-    slug: 'D04_smarteole_wake_steering',
-    title: 'SMARTEOLE Field Wake-Steering Trial (Sole du Moulin Vieux)',
-    arm: 'Arm B (yaw deflection & power)',
-    source: 'NREL / ENGIE Green public archive [VERIFY exact release]',
+    id: 'D3',
+    slug: 'D03_sar_wake_open_labels',
+    title: 'SAR_WAKE Open Labels',
+    arm: 'Arm A (optional benchmark labels)',
+    source: 'Public SAR wake-annotation repository [VERIFY exact host]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "SAR_WAKE wind farm wake open dataset labels"]',
+    licence: '[VERIFY repository LICENSE before redistribution]',
+    accessRoute: 'Direct repository download / Zenodo; check whether registration is required [VERIFY]',
+    sizeEstimate: '~50–500 MB depending on chip count [VERIFY]',
+    verifyCheck: 'Check label mask dimensions match image chips and class IDs parse cleanly against README schema.',
+    attribution: '[VERIFY exact authors, year, and dataset citation].',
+  },
+  {
+    id: 'D4',
+    slug: 'D04_princess_amalia_tno',
+    title: 'Princess Amalia Wind Farm SCADA (TNO)',
+    arm: 'Arm A (SAR + SCADA deficit/recovery)',
+    source: 'TNO / Princess Amalia public wind-farm release [VERIFY portal]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "Princess Amalia wind farm SCADA TNO open dataset"]',
+    licence: '[VERIFY TNO dataset licence and redistribution rules]',
+    accessRoute: 'Portal download or institutional request; registration step [VERIFY]',
+    sizeEstimate: '~100–800 MB CSV/Parquet multi-year 10-min SCADA [VERIFY]',
+    verifyCheck: 'Confirm 60 turbine IDs, UTC timestamp monotonicity, and wind-speed/power curve sanity.',
+    attribution: 'Princess Amalia Wind Farm SCADA dataset (TNO) [VERIFY exact citation].',
+  },
+  {
+    id: 'D5',
+    slug: 'D05_campagnolo_tunnel',
+    title: 'Campagnolo Wind-Tunnel Yawed-Wake Dataset',
+    arm: 'Arm B (yaw deflection & wake tunnel validation)',
+    source: 'TUM / Campagnolo et al. wind-tunnel campaign [VERIFY archive]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "Campagnolo wind tunnel wake steering open dataset Zenodo"]',
+    licence: '[VERIFY CC-BY / academic licence on archive]',
+    accessRoute: 'Zenodo or journal supplementary download; no account normally required [VERIFY]',
+    sizeEstimate: '~50–300 MB [VERIFY]',
+    verifyCheck: 'Check yaw angles, inflow TI, hub-height velocity profiles, and coordinate origin match rotor plane.',
+    attribution: 'Campagnolo et al. wind-tunnel yawed-wake measurements [VERIFY exact citation].',
+  },
+  {
+    id: 'D6',
+    slug: 'D06_smarteole',
+    title: 'SMARTEOLE Field Wake-Steering Trial',
+    arm: 'Arm B (field yaw deflection & power)',
+    source: 'ENGIE Green / NREL open wake-steering release [VERIFY exact release]',
     doiOrUrl: '[VERIFY DOI/URL via search: "SMARTEOLE wake steering open dataset NREL"]',
-    licence: '[VERIFY exact open-data licence on archive page]',
-    accessRoute: 'Public archive download [VERIFY]',
+    licence: '[VERIFY exact open-data licence on release page]',
+    accessRoute: 'Public archive download (GitHub / Zenodo / NREL); check registration [VERIFY]',
+    sizeEstimate: '~50–400 MB [VERIFY]',
+    verifyCheck: 'Confirm baseline vs steered toggle timestamps, nacelle yaw offsets, and turbine power columns.',
     attribution: 'SMARTEOLE wake-steering field campaign dataset [VERIFY exact citation].',
   },
   {
-    id: 'D05',
-    slug: 'D05_hill_of_towie_trial',
-    title: 'Hill of Towie Wind-Farm Wake-Steering Benchmark',
-    arm: 'Arm B (yaw deflection & power)',
-    source: 'RES / public benchmark archive [VERIFY]',
-    doiOrUrl: '[VERIFY DOI/URL via search: "Hill of Towie wake steering dataset"]',
-    licence: '[VERIFY licence terms]',
-    accessRoute: 'Public repository or request [VERIFY]',
-    attribution: 'Hill of Towie wake-steering benchmark dataset [VERIFY exact citation].',
+    id: 'D7',
+    slug: 'D07_hill_of_towie',
+    title: 'Hill of Towie Wake-Steering Benchmark',
+    arm: 'Arm B (field yaw deflection & power)',
+    source: 'RES / public wake-steering benchmark [VERIFY portal]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "Hill of Towie wake steering open dataset"]',
+    licence: '[VERIFY dataset licence terms]',
+    accessRoute: 'Public repository download or request; registration [VERIFY]',
+    sizeEstimate: '~50–500 MB [VERIFY]',
+    verifyCheck: 'Verify met-mast inflow direction, yaw-offset logs, and power-ratio binning reproduce published range.',
+    attribution: 'Hill of Towie wake-steering dataset [VERIFY exact citation].',
   },
   {
-    id: 'D06',
-    slug: 'D06_wind_tunnel_yawed_wake',
-    title: 'Wind-Tunnel Yawed-Turbine Wake Measurements',
-    arm: 'Arm B (deflection / near-wake validation)',
-    source: 'Academic wind-tunnel dataset [VERIFY exact source]',
-    doiOrUrl: '[VERIFY DOI/URL via search: "Bastankhah Porte-Agel wind tunnel yawed wake data"]',
-    licence: '[VERIFY CC-BY / academic licence]',
-    accessRoute: 'Journal supplementary archive / Zenodo [VERIFY]',
-    attribution: '[VERIFY exact authors, year, and Zenodo/journal attribution string].',
-  },
-  {
-    id: 'D07',
-    slug: 'D07_iea_15mw_reference',
-    title: 'IEA Wind 15 MW Reference Wind Turbine Model',
-    arm: 'Arm B (OpenFAST / FAST.Farm loads)',
+    id: 'D8',
+    slug: 'D08_iea_15_240_rwt',
+    title: 'IEA-15-240-RWT Reference Wind Turbine',
+    arm: 'Arm B (OpenFAST / FAST.Farm structural reference)',
     source: 'IEA Wind Task 37 / NREL GitHub',
     doiOrUrl: 'https://github.com/IEAWindTask37/IEA-15-240-RWT [VERIFY release tag]',
     licence: 'Apache-2.0 [VERIFY repo LICENSE file]',
-    accessRoute: 'Git clone / GitHub release archive',
+    accessRoute: 'Public git clone or GitHub release archive; no registration required',
+    sizeEstimate: '~100–300 MB (geometry, airfoils, OpenFAST input decks)',
+    verifyCheck: 'Confirm OpenFAST input `.fst` parses cleanly and rated power reports 15 MW.',
     attribution: 'Gaertner et al., IEA Wind TCP Task 37: Definition of the IEA 15-Megawatt Offshore Reference Wind Turbine [VERIFY citation].',
   },
   {
-    id: 'D08',
-    slug: 'D08_cmod5n_reference_table',
-    title: 'CMOD5.N GMF Coefficients & Reference Verification Table',
-    arm: 'Tier 2 GMF replacement',
-    source: 'ECMWF / KNMI reference implementation [VERIFY]',
-    doiOrUrl: '[VERIFY DOI/URL via search: "Hersbach 2007 CMOD5.N ECMWF technical memorandum"]',
-    licence: '[VERIFY source code licence]',
-    accessRoute: 'Official ECMWF / KNMI reference distribution [VERIFY]',
-    attribution: 'Hersbach, CMOD5.N geophysical model function [VERIFY exact citation].',
-  },
-  {
-    id: 'D09',
-    slug: 'D09_fino1_met_mast',
-    title: 'FINO1 Offshore Meteorological Mast (stability & TI reference)',
-    arm: 'Arm A / Tier 2 calibration',
-    source: 'BSH / FINO Database',
-    doiOrUrl: 'https://fino.bsh.de/ [VERIFY portal terms]',
-    licence: 'Free for non-commercial research with registration [VERIFY]',
-    accessRoute: 'FINO portal registration and download',
-    attribution: 'FINO1 meteorological mast data, German Federal Maritime and Hydrographic Agency (BSH).',
+    id: 'D9',
+    slug: 'D09_openfast_r_test',
+    title: 'OpenFAST r-test Regression Cases',
+    arm: 'Arm B (solver smoke & regression tests)',
+    source: 'OpenFAST / NREL r-test repository',
+    doiOrUrl: 'https://github.com/OpenFAST/r-test [VERIFY branch/tag matching installed OpenFAST]',
+    licence: 'Apache-2.0 [VERIFY repo LICENSE file]',
+    accessRoute: 'Public git clone; no registration required',
+    sizeEstimate: '~500 MB–2 GB (full regression suite)',
+    verifyCheck: 'Run one bundled glue-code smoke case and assert non-empty `.out` time series.',
+    attribution: 'NREL OpenFAST r-test regression suite [VERIFY exact citation].',
   },
   {
     id: 'D10',
-    slug: 'D10_synthetic_canonical_fixture',
-    title: 'WAKESAR Canonical Synthetic Parity Fixture',
-    arm: 'Tier 1 synthetic self-consistency (Arm: none)',
-    source: 'Generated in-repo from src/repo/pythonRepo.ts',
-    doiOrUrl: 'tests/fixtures/canonical_node_parity.json (local repository file)',
-    licence: 'Same as repository',
-    accessRoute: 'Bundled directly in Tier 1 ZIP (offline)',
-    attribution: 'WAKESAR synthetic toy-operator fixture (not atmospheric measurements).',
+    slug: 'D10_openwindscada_catalogue',
+    title: 'OpenWindSCADA Catalogue',
+    arm: 'Arm A / B dataset discovery catalogue',
+    source: 'Community open wind SCADA catalogue [VERIFY exact repo]',
+    doiOrUrl: '[VERIFY DOI/URL via search: "OpenWindSCADA catalogue GitHub"]',
+    licence: '[VERIFY catalogue metadata licence; individual datasets carry separate licences]',
+    accessRoute: 'Public web/GitHub catalogue; downstream datasets may require separate registration [VERIFY]',
+    sizeEstimate: '< 10 MB metadata catalogue (linked datasets vary widely)',
+    verifyCheck: 'Confirm catalogue CSV/YAML parses and links resolve to upstream portals.',
+    attribution: 'OpenWindSCADA catalogue contributors [VERIFY exact citation].',
   },
 ];
 
 function buildDataCardFiles(): RepoFileEntry[] {
   const indexLines = [
-    '# Dataset Cards (D01–D10)',
+    '# Dataset Cards (D1–D10)',
     '',
     '> Synthetic self-consistency test - toy operator - not a measurement of the atmosphere',
     '',
-    'No external datasets are bundled in Tier 1 (except synthetic fixture `D10`). Unverified portals and DOIs are explicitly marked `[VERIFY]`.',
+    'No external datasets are bundled in Tier 1. Entries whose access paths, DOIs, or licence terms are not independently confirmed in this container are explicitly marked `[VERIFY]`.',
     '',
-    '| ID | File | Arm / Role |',
-    '| :--- | :--- | :--- |',
-    ...DATA_CARDS.map((d) => `| ${d.id} | \`data_cards/${d.slug}.md\` | ${d.arm} |`),
+    '## Licences Summary Table',
+    '',
+    '| ID | Dataset | Arm / Role | Licence | Access Status |',
+    '| :--- | :--- | :--- | :--- | :--- |',
+    ...DATA_CARDS.map((d) => `| ${d.id} | ${d.title} | ${d.arm} | ${d.licence} | ${d.doiOrUrl.includes('[VERIFY') ? '[VERIFY]' : 'Public'} |`),
+    '',
+    '## Cards',
+    '',
+    ...DATA_CARDS.map((d) => `- \`data_cards/${d.slug}.md\` — ${d.title}`),
     '',
   ];
 
@@ -151,7 +179,7 @@ function buildDataCardFiles(): RepoFileEntry[] {
     {
       path: 'data_cards/README.md',
       tier: 'Tier 1',
-      summary: 'Index of dataset cards D01–D10 with explicit [VERIFY] provenance markers.',
+      summary: 'Index & licences summary table for datasets D1–D10 with [VERIFY] markers.',
       content: indexLines.join('\n'),
     },
   ];
@@ -159,7 +187,7 @@ function buildDataCardFiles(): RepoFileEntry[] {
   for (const d of DATA_CARDS) {
     cards.push({
       path: `data_cards/${d.slug}.md`,
-      tier: d.id === 'D10' ? 'Tier 1' : 'Tier 2',
+      tier: 'Tier 2',
       summary: `Dataset card ${d.id}: ${d.title}.`,
       content: [
         `# ${d.id} — ${d.title}`,
@@ -168,12 +196,14 @@ function buildDataCardFiles(): RepoFileEntry[] {
         `- **Source:** ${d.source}`,
         `- **DOI or URL:** ${d.doiOrUrl}`,
         `- **Licence:** ${d.licence}`,
-        `- **Access route:** ${d.accessRoute}`,
+        `- **Access route & registration step:** ${d.accessRoute}`,
+        `- **Size estimate:** ${d.sizeEstimate}`,
+        `- **How to verify it worked:** ${d.verifyCheck}`,
         '- **Download date:** YYYY-MM-DD (pending download)',
         '- **Checksum:** sha256: <pending>',
         `- **Required attribution string:** ${d.attribution}`,
         '',
-        '> Note: Entries marked `[VERIFY]` must be confirmed against the upstream portal before Arm A / Arm B runs.',
+        '> Note: Items marked `[VERIFY]` must be confirmed against the upstream portal before Arm A / Arm B runs.',
         '',
       ].join('\n'),
     });
@@ -190,7 +220,7 @@ export function buildPythonRepoFiles(): RepoFileEntry[] {
   const cfgHash = computeConfigHash(CANONICAL_CONFIG);
   const parityFixture = JSON.stringify(
     {
-      note: 'Canonical Node parity fixture. T14b verifies config_hash, tolerance_rel metadata, and 32-bit mulberry32 integer stream; full payload parity comparison runs only in TypeScript (T14a).',
+      note: 'Canonical Node parity fixture. T14b verifies config_hash, tolerance_rel metadata, and 32-bit mulberry32 integer stream; Python-vs-Node payload comparison is performed only by the TypeScript engine (T14a).',
       config_hash: cfgHash,
       tolerance_rel: 1e-9,
       mulberry32_raw_1729_first5: [407404394, 260702121, 2440835833, 4224652862, 3381236756],
@@ -220,7 +250,7 @@ python scripts/run_mvp.py
 pytest tests/test_tier1.py
 \`\`\`
 
-See \`STATUS.md\` for exact test-to-tier mapping and \`data_cards/\` for dataset provenance cards \`D01\`–\`D10\`.
+See \`STATUS.md\` for exact test-to-tier mapping and \`data_cards/\` for dataset cards \`D1\`–\`D10\` and the licences summary table.
 `;
 
   const statusMd = `# WAKESAR Repository Status Manifest
@@ -228,7 +258,7 @@ See \`STATUS.md\` for exact test-to-tier mapping and \`data_cards/\` for dataset
 Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`).
 
 > **Important honesty note:** Tier 1 \`scripts/run_mvp.py\` does **NOT** call FLORIS, CMOD5.N, or OpenFAST.
-> It executes the self-contained **toy operator** offline and writes \`out/report.md\`, \`out/summary.json\`, and four SVG figures under \`out/figures/\`.
+> Figures are generated by the TS engine; the Python Tier 1 runner emits \`report.md\`, \`summary.json\`, and \`manifest.json\` under \`out/runs/{id}/\`.
 
 ## Test-to-Tier Mapping
 
@@ -249,7 +279,7 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 - \`T6d\` — \`relWidth\` nominal-floor edge cases (negative, zero, near-zero)
 - \`T12\` — Smoke end-to-end
 - \`T13-P\` — Python same-seed determinism
-- \`T14b\` — fixture \`config_hash\` + \`tolerance_rel == 1e-9\` metadata + 32-bit integer-stream parity; payload comparison performed only in the TypeScript engine (\`T14a\`)
+- \`T14b\` — fixture \`config_hash\` check + 32-bit \`mulberry32\` integer-stream parity; Python-vs-Node payload comparison is performed only by the TypeScript engine (\`T14a\`) and is documented here, not executed in Tier 1
 
 ### Python Tier 2 — Skeleton (\`NotImplementedError\` + blocking \`TODO\`)
 - \`T1b\` — Real CMOD5.N reference point
@@ -263,12 +293,12 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 
 ## T14b Parity Scope (Honest Statement)
 - Fixture file: \`tests/fixtures/canonical_node_parity.json\` (expected \`config_hash\`: \`${cfgHash}\`)
-- \`pytest tests/test_tier1.py\` executes \`test_T14b_fixture_hash_and_integer_stream\`, which verifies \`config_hash\`, fixture metadata (\`tolerance_rel == 1e-9\`), and exact 32-bit \`mulberry32\` integer-stream parity against JavaScript (\`imul32\` + \`& 0xFFFFFFFF\`).
-- Full canonical payload parity comparison is performed only in the TypeScript engine (\`T14a\`).
+- \`pytest tests/test_tier1.py\` executes \`test_T14b_fixture_and_prng_only\`, which checks \`config_hash\`, fixture metadata (\`tolerance_rel == 1e-9\`), and exact 32-bit \`mulberry32\` integer-stream parity against JavaScript (\`imul32\` + \`& 0xFFFFFFFF\`).
+- Python-vs-Node payload comparison is performed only by the TypeScript engine (\`T14a\`) and is documented here, not executed in Tier 1.
 - Any edit to Canonical Illustrative Defaults invalidates the fixture; regenerate before running \`T14b\`.
 
 ## Dataset Cards
-- \`data_cards/README.md\` and \`data_cards/D01_*.md\` through \`D10_*.md\` document sources, DOIs/URLs (marked \`[VERIFY]\` where unconfirmed), licences, access routes, download/checksum placeholders, and attribution strings.
+- \`data_cards/README.md\` includes the licences summary table; \`data_cards/D01_*.md\` through \`D10_*.md\` cover datasets D1–D10 with \`[VERIFY]\` markers where access paths are not confirmed.
 `;
 
   const files: RepoFileEntry[] = [
@@ -448,10 +478,9 @@ def health():
     {
       path: 'scripts/check_env.py',
       tier: 'Tier 1',
-      summary: 'Checks Python, numpy, pyyaml, and reports Tier 2 tools honestly.',
+      summary: 'Checks Python, numpy, pyyaml, and reports Tier 2 tools honestly (imports importlib.util explicitly).',
       content: `"""Environment probe for WAKESAR Tier 1."""
-import importlib.util
-import sys
+import importlib, importlib.util, sys
 
 print(f"Python: {sys.version.split()[0]}")
 for mod in ["numpy", "yaml", "pytest", "fastapi"]:
@@ -463,12 +492,15 @@ print("Tier 2 tools (OpenFAST, FAST.Farm, FLORIS, SNAP): not bundled in Tier 1."
     {
       path: 'scripts/run_mvp.py',
       tier: 'Tier 1',
-      summary: 'Offline Tier 1 toy MVP runner writing report.md, summary.json, and 4 SVGs (no FLORIS).',
-      content: `"""Tier 1 offline MVP runner. Explicitly does NOT call FLORIS, CMOD5.N, or OpenFAST."""
+      summary: 'Offline Tier 1 toy MVP runner writing report.md, summary.json, and manifest.json under out/runs/{id}/ (no FLORIS; figures are generated by TS engine).',
+      content: `"""Tier 1 offline MVP runner. Explicitly does NOT call FLORIS, CMOD5.N, or OpenFAST.
+
+Figures are generated by the TS engine; this Python Tier 1 runner emits
+report.md, summary.json, and manifest.json under out/runs/{id}/.
+"""
 from __future__ import annotations
-import json
-import math
-import sys
+import importlib, importlib.util, json, platform, sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -476,7 +508,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from wakesar.operator.toy import eval_worked_delta_sigma0, k_effective, toy_log_law_sigma0
+from wakesar.operator.toy import eval_worked_delta_sigma0, mulberry32_raw
 
 SYNTHETIC_BANNER = (
     "Synthetic self-consistency test - toy operator - not a measurement of the atmosphere"
@@ -487,6 +519,8 @@ ARM_DISCLAIMER = (
     "No open dataset provides co-located SAR and a wake-steering trial."
 )
 TOY_LABEL = "toy log-law (CMOD5.N-inspired, NOT CMOD5.N)"
+CONFIG_HASH = "${cfgHash}"
+SEED = 1729
 
 CLASSES = [
     ("U", 0.72, 0.08),
@@ -496,127 +530,20 @@ CLASSES = [
 ]
 
 
-def _svg_wrap(title: str, body: str) -> str:
-    return (
-        f'<svg viewBox="0 0 540 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{title}">'
-        f'<rect width="540" height="220" fill="#faf9f6"/>'
-        f'<text x="18" y="20" font-size="11" font-family="ui-monospace,monospace" fill="#1c1f1e">{title}</text>'
-        f'<text x="522" y="20" text-anchor="end" font-size="9" font-family="ui-monospace,monospace" fill="#59605e">{TOY_LABEL}</text>'
-        f'{body}</svg>\\n'
-    )
-
-
-def _write_figures(fig_dir: Path, rows: list[dict]) -> list[str]:
-    fig_dir.mkdir(parents=True, exist_ok=True)
-    written: list[str] = []
-
-    # 1. Sign-flip curve
-    pts = []
-    for i in range(41):
-        d = -0.8 + 1.3 * i / 40.0
-        u10 = 9.0 * (1.0 + 0.25 * d)
-        ds = toy_log_law_sigma0(u10) - toy_log_law_sigma0(9.0)
-        x = 55.0 + ((d + 0.8) / 1.3) * 455.0
-        y = 185.0 - ((ds + 1.0) / 1.6) * 140.0
-        pts.append(f"{x:.1f},{y:.1f}")
-    zero_y = 185.0 - (1.0 / 1.6) * 140.0
-    dots = []
-    for r in rows:
-        x = 55.0 + ((r["d_surf"] + 0.8) / 1.3) * 455.0
-        y = 185.0 - ((r["delta_sigma0_db"] + 1.0) / 1.6) * 140.0
-        col = "#5d6b4a" if r["delta_sigma0_db"] > 0 else "#4b606c"
-        dots.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{col}"/>')
-        dots.append(
-            f'<text x="{x + 6:.1f}" y="{y - 5:.1f}" font-size="9" font-family="ui-monospace,monospace" fill="#1c1f1e">'
-            f'{r["stabilityClass"]} ({r["delta_sigma0_db"]:+.3f} dB)</text>'
-        )
-    f1 = fig_dir / "fig_sign_flip.svg"
-    f1.write_text(
-        _svg_wrap(
-            "Stability Sign-Flip Curve",
-            f'<line x1="55" y1="{zero_y:.1f}" x2="510" y2="{zero_y:.1f}" stroke="#a2947c" stroke-dasharray="4 3"/>'
-            f'<polyline points="{" ".join(pts)}" fill="none" stroke="#3f5c5a" stroke-width="2"/>'
-            + "".join(dots),
-        ),
-        encoding="utf-8",
-    )
-    written.append(f"figures/{f1.name}")
-
-    # 2. Downstream centreline recovery profile
-    k_eff = k_effective(1.0, 0.08)
-    prof_lines = []
-    colors = {"U": "#8c4a3f", "N": "#4b606c", "S": "#5d6b4a", "VS": "#8a6a3c"}
-    for r in rows:
-        p = []
-        for i in range(28):
-            xd = 1.0 + 13.0 * i / 27.0
-            decay = 1.0 / ((1.0 + k_eff * (xd - 1.0) / 0.5) ** 2)
-            u10 = 9.0 * (1.0 + 0.25 * r["d_surf"] * decay)
-            ds = toy_log_law_sigma0(u10) - toy_log_law_sigma0(9.0)
-            x = 55.0 + ((xd - 1.0) / 13.0) * 455.0
-            y = 115.0 - ds * 65.0
-            p.append(f"{x:.1f},{max(35.0, min(195.0, y)):.1f}")
-        prof_lines.append(
-            f'<polyline points="{" ".join(p)}" fill="none" stroke="{colors[r["stabilityClass"]]}" stroke-width="2"/>'
-        )
-    f2 = fig_dir / "fig_recovery_profile.svg"
-    f2.write_text(
-        _svg_wrap(
-            "Downstream Centreline Recovery (x/D)",
-            '<line x1="55" y1="115" x2="510" y2="115" stroke="#a2947c" stroke-dasharray="4 3"/>' + "".join(prof_lines),
-        ),
-        encoding="utf-8",
-    )
-    written.append(f"figures/{f2.name}")
-
-    # 3. Class 10 m wind speed bars
-    bars = []
-    for idx, r in enumerate(rows):
-        bx = 75 + idx * 110
-        h = max(4.0, (r["u10_ms"] - 6.0) * 32.0)
-        by = 185.0 - h
-        bars.append(f'<rect x="{bx}" y="{by:.1f}" width="54" height="{h:.1f}" fill="#3f5c5a"/>')
-        bars.append(
-            f'<text x="{bx + 27}" y="202" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#1c1f1e">{r["stabilityClass"]}</text>'
-        )
-        bars.append(
-            f'<text x="{bx + 27}" y="{by - 6:.1f}" text-anchor="middle" font-size="9" font-family="ui-monospace,monospace" fill="#1c1f1e">{r["u10_ms"]:.3f} m/s</text>'
-        )
-    f3 = fig_dir / "fig_class_u10.svg"
-    f3.write_text(_svg_wrap("Near-Surface Wind U10 by Stability Class", "".join(bars)), encoding="utf-8")
-    written.append(f"figures/{f3.name}")
-
-    # 4. Observable difference d_surf bars
-    dbars = []
-    mid = 115.0
-    for idx, r in enumerate(rows):
-        bx = 75 + idx * 110
-        h = r["d_surf"] * 90.0
-        y = mid - h if h >= 0 else mid
-        col = "#5d6b4a" if h >= 0 else "#4b606c"
-        dbars.append(f'<rect x="{bx}" y="{y:.1f}" width="54" height="{abs(h):.1f}" fill="{col}"/>')
-        dbars.append(
-            f'<text x="{bx + 27}" y="202" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#1c1f1e">{r["stabilityClass"]}</text>'
-        )
-        dbars.append(
-            f'<text x="{bx + 27}" y="{(y - 6) if h >= 0 else (y + abs(h) + 12):.1f}" text-anchor="middle" font-size="9" font-family="ui-monospace,monospace" fill="#1c1f1e">{r["d_surf"]:+.2f}</text>'
-        )
-    f4 = fig_dir / "fig_d_surf.svg"
-    f4.write_text(
-        _svg_wrap(
-            "Observable d_surf = c_tke - coupling",
-            f'<line x1="55" y1="{mid}" x2="510" y2="{mid}" stroke="#a2947c" stroke-dasharray="4 3"/>' + "".join(dbars),
-        ),
-        encoding="utf-8",
-    )
-    written.append(f"figures/{f4.name}")
-
-    return written
+def _pkg_version(name: str) -> str | None:
+    if importlib.util.find_spec(name) is None:
+        return None
+    mod = importlib.import_module(name)
+    return getattr(mod, "__version__", "installed")
 
 
 def main() -> None:
-    out_dir = ROOT / "out"
-    out_dir.mkdir(parents=True, exist_ok=True)
+    started_at = datetime.now(timezone.utc)
+    suffix = next(mulberry32_raw(SEED)) % 9000 + 1000
+    run_id = f"mvp-py-{started_at.strftime('%H%M%S')}-{suffix}"
+    run_dir = ROOT / "out" / "runs" / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+
     rows = []
     for cls, coup, tke in CLASSES:
         u10, delta = eval_worked_delta_sigma0(coup, tke)
@@ -632,30 +559,62 @@ def main() -> None:
             }
         )
 
-    figures = _write_figures(out_dir / "figures", rows)
+    neutral = next(r for r in rows if r["stabilityClass"] == "N")
+    stable = next(r for r in rows if r["stabilityClass"] == "S")
+    sign_flip = neutral["delta_sigma0_db"] < 0 < stable["delta_sigma0_db"]
+    finished_at = datetime.now(timezone.utc)
+
     summary = {
         "kind": "mvp",
         "execution": "python",
         "physics": "toy",
-        "config_hash": "${cfgHash}",
-        "synthetic_banner": SYNTHETIC_BANNER,
+        "config_hash": CONFIG_HASH,
+        "ts": finished_at.isoformat(),
+        "seed": SEED,
         "arm_disclaimer": ARM_DISCLAIMER,
-        "toy_log_law_label": TOY_LABEL,
+        "synthetic_banner": SYNTHETIC_BANNER,
+        "metrics": {
+            "neutral_delta_sigma0_db": neutral["delta_sigma0_db"],
+            "stable_delta_sigma0_db": stable["delta_sigma0_db"],
+            "sign_flip_present": sign_flip,
+        },
         "classResponses": rows,
-        "figures": figures,
-        "sign_flip_present": any(r["delta_sigma0_db"] < 0 for r in rows) and any(r["delta_sigma0_db"] > 0 for r in rows),
-        "notes": "Offline Tier 1 toy runner; does NOT call FLORIS, CMOD5.N, or OpenFAST.",
+        "figuresMeta": [],
+        "notes": "Figures are generated by the TS engine; this Python Tier 1 runner emits report.md, summary.json, and manifest.json. Does NOT call FLORIS.",
     }
-    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\\n", encoding="utf-8")
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\\n", encoding="utf-8")
+
+    manifest = {
+        "id": run_id,
+        "kind": "mvp",
+        "seed": SEED,
+        "config_hash": CONFIG_HASH,
+        "started_at": started_at.isoformat(),
+        "finished_at": finished_at.isoformat(),
+        "execution": "python",
+        "physics": "toy",
+        "library_versions": {
+            "python": platform.python_version(),
+            "numpy": _pkg_version("numpy"),
+            "pyyaml": _pkg_version("yaml"),
+            "pytest": _pkg_version("pytest"),
+            "fastapi": _pkg_version("fastapi"),
+        },
+        "artifacts": ["report.md", "summary.json", "manifest.json"],
+        "figures_scope": "Generated by TypeScript engine (not emitted by Python Tier 1 runner).",
+    }
+    (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
 
     lines = [
-        "# WAKESAR Tier 1 MVP Report (Python)",
+        f"# WAKESAR Tier 1 MVP Report — \`{run_id}\`",
         "",
         f"> {SYNTHETIC_BANNER}",
         f"> {ARM_DISCLAIMER}",
         "",
         f"- **Engine:** python · toy operator (\`{TOY_LABEL}\`)",
-        f"- **Sign flip present:** {summary['sign_flip_present']}",
+        f"- **Seed:** \`{SEED}\` · **Config hash:** \`{CONFIG_HASH}\`",
+        f"- **Sign flip present:** {sign_flip}",
+        "- **Artifact split:** Figures are generated by the TS engine; the Python Tier 1 runner emits \`report.md\`, \`summary.json\`, and \`manifest.json\`. Does NOT call FLORIS.",
         "",
         "| Class | coupling | c_tke | d_surf | U10 [m/s] | Δσ⁰ [dB] | Regime |",
         "| :--- | ---: | ---: | ---: | ---: | ---: | :--- |",
@@ -664,13 +623,13 @@ def main() -> None:
         lines.append(
             f'| {r["stabilityClass"]} | {r["coupling"]:.2f} | {r["c_tke"]:.2f} | {r["d_surf"]:+.2f} | {r["u10_ms"]:.4f} | {r["delta_sigma0_db"]:+.4f} | {r["regime"]} |'
         )
-    lines.extend(["", "## Figures", *[f"- \`{p}\`" for p in figures], ""])
-    (out_dir / "report.md").write_text("\\n".join(lines), encoding="utf-8")
+    lines.append("")
+    (run_dir / "report.md").write_text("\\n".join(lines), encoding="utf-8")
 
     print(ARM_DISCLAIMER)
     for r in rows:
         print(f'  {r["stabilityClass"]}: U10={r["u10_ms"]:.4f} m/s, delta_sigma0={r["delta_sigma0_db"]:+.4f} dB (toy log-law)')
-    print(f"Wrote out/report.md, out/summary.json, and {len(figures)} SVG figures under out/figures/.")
+    print(f"Wrote {run_dir / 'report.md'}, {run_dir / 'summary.json'}, and {run_dir / 'manifest.json'}.")
 
 
 if __name__ == "__main__":
@@ -698,7 +657,7 @@ if __name__ == "__main__":
     {
       path: 'tests/test_tier1.py',
       tier: 'Tier 1',
-      summary: 'Executable Tier 1 pytest suite (T14b checks config_hash, tol metadata, and 32-bit integer stream only).',
+      summary: 'Executable Tier 1 pytest suite (T14b renamed to test_T14b_fixture_and_prng_only; checks pyproject.toml & check_env imports).',
       content: `"""WAKESAR Tier 1 offline test suite."""
 import json
 from pathlib import Path
@@ -707,6 +666,18 @@ import pytest
 from wakesar.operator.toy import eval_worked_delta_sigma0, mulberry32_raw
 from wakesar.schemas.models import validate_row
 from wakesar.identifiability.svd_check import check_dof, convert_to_physical, rel_width
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def test_pyproject_and_check_env_imports():
+    """Ensure clean-clone zero-install pytest resolution and explicit importlib.util import."""
+    pyproject_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'pythonpath = ["src"]' in pyproject_text
+    assert 'testpaths = ["tests"]' in pyproject_text
+    assert 'where = ["src"]' in pyproject_text
+    check_env_text = (ROOT / "scripts" / "check_env.py").read_text(encoding="utf-8")
+    assert "importlib.util" in check_env_text
+    assert "import importlib, importlib.util, sys" in check_env_text
 
 def test_T1a_worked_example():
     u_n, d_n = eval_worked_delta_sigma0(0.55, 0.12)
@@ -747,10 +718,11 @@ def test_T13P_prng_determinism():
     g2 = mulberry32_raw(1729)
     assert [next(g1) for _ in range(5)] == [next(g2) for _ in range(5)]
 
-def test_T14b_fixture_hash_and_integer_stream():
+def test_T14b_fixture_and_prng_only():
     """Verify fixture config_hash, tolerance_rel metadata, and 32-bit mulberry32 integer stream.
 
-    Full canonical payload parity comparison is performed only in the TypeScript engine (T14a).
+    Python-vs-Node payload comparison is performed only by the TypeScript engine (T14a)
+    and is documented here, not executed in Tier 1.
     """
     fx = json.loads((Path(__file__).parent / "fixtures" / "canonical_node_parity.json").read_text())
     assert fx["config_hash"] == "${cfgHash}", "Canonical fixture hash mismatch!"

@@ -114,6 +114,7 @@ function loadRunBundleFromDisk(id: string): {
   descriptor: RunDescriptor;
   summary: unknown;
   reportMd: string;
+  manifest: unknown | null;
   figures: Array<{ id: string; title: string; caption: string; svg: string }>;
   files: Array<{ name: string; mime: string; content: string }>;
 } | null {
@@ -142,6 +143,10 @@ function loadRunBundleFromDisk(id: string): {
   };
   const reportPath = path.join(realDir, 'report.md');
   const reportMd = fs.existsSync(reportPath) ? fs.readFileSync(reportPath, 'utf8') : '';
+  const manifestPath = path.join(realDir, 'manifest.json');
+  const manifest = fs.existsSync(manifestPath)
+    ? (JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as unknown)
+    : null;
 
   const relNames = collectRunFilesRecursive(realDir);
   const files = relNames.map((rel) => {
@@ -167,7 +172,7 @@ function loadRunBundleFromDisk(id: string): {
       };
     });
 
-  return { descriptor, summary, reportMd, figures, files };
+  return { descriptor, summary, reportMd, manifest, figures, files };
 }
 
 function writeRunArtifacts(bundle: ArtifactBundle): void {
