@@ -3,7 +3,18 @@ import { PARITY_SEEDS, computeParityPayloadForSeed } from '../engine/tests.ts';
 import { buildPythonRepoFiles } from '../repo/pythonRepo.ts';
 import type { HealthPayload, RunDescriptor, RunKind, WakesarConfig } from '../engine/types.ts';
 
+function isLocalFileWithoutApi(apiBase: string): boolean {
+  return (
+    !apiBase &&
+    typeof window !== 'undefined' &&
+    window.location?.protocol === 'file:'
+  );
+}
+
 export async function probeHealth(apiBase: string, timeoutMs = 1600): Promise<HealthPayload | null> {
+  if (isLocalFileWithoutApi(apiBase)) {
+    return null;
+  }
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -63,8 +74,21 @@ export interface ParityCheckSeedResult {
 
 export async function runParityCheckT14a(apiBase: string): Promise<ParityCheckSeedResult[]> {
   const results: ParityCheckSeedResult[] = [];
+  const skipServer = isLocalFileWithoutApi(apiBase);
   for (const seed of PARITY_SEEDS) {
     const browserJson = computeParityPayloadForSeed(seed);
+    if (skipServer) {
+      const repeat = computeParityPayloadForSeed(seed);
+      const match = repeat === browserJson;
+      results.push({
+        seed,
+        browserHashLen: browserJson.length,
+        nodeAvailable: false,
+        match,
+        detail: `Offline HTML mode (no server); browser self-repeatability ${match ? 'byte-identical' : 'failed'} (${browserJson.length} B)`,
+      });
+      continue;
+    }
     try {
       const res = await fetch(`${apiBase}/api/parity/${seed}`, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
