@@ -402,7 +402,7 @@ export const IdentifiabilityTab: React.FC<IdentifiabilityTabProps> = ({
                   <span className="font-medium text-ink">Class Diagnostics</span>
                   <span
                     className="font-mono text-[10px] px-1.5 py-0.5 rounded-[4px] border border-line bg-surface-2 text-ink-muted"
-                    title="Count invariant: nRepresented = nFitted − nDerived + nReportedOnly (d_surf is fitted but is not an operator parameter)"
+                    title="nRepresented = nFitted − nDerived + nReportedOnly (TKE on: 7 = 6 − 1 + 2; TKE off: 7 = 6 − 0 + 1)"
                   >
                     nRepresented = nFitted − nDerived + nReportedOnly
                   </span>
@@ -518,7 +518,7 @@ export const IdentifiabilityTab: React.FC<IdentifiabilityTabProps> = ({
                   );
                 })}
                 <span className="text-[10px] text-ink-muted ml-1">
-                  (not-represented: 0 expected when all 7 wired)
+                  (expected count 0 in this fully-wired configuration — a zero is not a defect.)
                 </span>
               </div>
 

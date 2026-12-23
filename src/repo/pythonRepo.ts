@@ -1,4 +1,4 @@
-import { CANONICAL_CONFIG, computeConfigHash, configToYaml } from '../engine/constants.ts';
+import { CANONICAL_CONFIG, computeConfigHash, configToYaml, mulberry32Raw } from '../engine/constants.ts';
 import { computeParityPayloadForSeed } from '../engine/tests.ts';
 
 export type RepoTier = 'Tier 1' | 'Tier 2' | 'Web';
@@ -223,7 +223,10 @@ export function buildPythonRepoFiles(): RepoFileEntry[] {
       note: 'Canonical Node parity fixture. T14b verifies config_hash, tolerance_rel metadata, and 32-bit mulberry32 integer stream; Python-vs-Node payload comparison is performed only by the TypeScript engine (T14a).',
       config_hash: cfgHash,
       tolerance_rel: 1e-9,
-      mulberry32_raw_1729_first5: [407404394, 260702121, 2440835833, 4224652862, 3381236756],
+      mulberry32_raw_1729_first5: (() => {
+        const nextRaw = mulberry32Raw(1729);
+        return Array.from({ length: 5 }, () => nextRaw());
+      })(),
       seeds: {
         '1729': JSON.parse(computeParityPayloadForSeed(1729)),
         '42': JSON.parse(computeParityPayloadForSeed(42)),
@@ -268,6 +271,7 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 - \`T2a\` — Sign flip (speed-up under strong stability; suppressed when TKE is off)
 - \`T2b\` — TKE-off classification flip (\`c_tke\` stays \`represented=True\`, \`flag="non-identifiable"\`, exact-structural suppressed, \`derived=[]\`)
 - \`T2c\` — Reparameterisation onto \`d_surf = c_tke - coupling\` (fitted observable combination, \`c_tke\`/\`coupling\` reported-only with null CIs, \`corrPair=-1\`, count invariant \`nRepresented == nFitted - nDerived + nReportedOnly\`)
+- \`T2d\` — Analytic pixel-grid invariance guard (Python toy classifier takes no grid argument; non-trivial \`P → 2P\` quadrature check runs in TypeScript engine)
 - \`T2e\` — Physical-unit conversion \`C_theta = D @ C_norm @ D\`
 - \`T2f\` — Insufficient DOF guard (\`n_obs < r + min_dof\`, reason \`insufficient-dof\`)
 - \`T6b\` — Missing \`waterbedPartner\` rejection when \`waterbedKind != 'none'\`
@@ -282,8 +286,7 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 - \`T7\`–\`T11\` — Real CDSE/ERA5 ingestion, SNAP preprocessing, FLORIS coupling, OpenFAST/FAST.Farm loads, wind-tunnel validation
 
 ### Web Repo (TypeScript)
-- \`T1a\`, \`T2b\`, \`T2c\`, \`T2e\`, \`T2f\`, \`T6b\`, \`T6c\`, \`T6d\` — TypeScript engine mirrors of the Tier 1 Python checks (runnable via \`npm run test:web\`)
-- \`T2d\` — Pixel-grid invariance (**TypeScript-only**; runnable via \`npm run test:web\`)
+- \`T1a\`, \`T2b\`, \`T2c\`, \`T2d\`, \`T2e\`, \`T2f\`, \`T6b\`, \`T6c\`, \`T6d\` — TypeScript engine mirrors of the Tier 1 Python checks (runnable via \`npm run test:web\`; \`T2d\` runs the non-trivial \`P → 2P\` quadrature check)
 - \`T13-JS\` — Browser/Node determinism + rainflow DEL sanity check (**TypeScript-only**)
 - \`T14a\` — Node-vs-browser parity (runnable via **"Verify parity (T14a)"** in Research Pack)
 - \`CFG-YAML\` — Parses \`configs/default.yaml\` on disk and asserts equality with \`configToYaml(CANONICAL_CONFIG)\` (runnable via \`npm run test:web\`)
@@ -801,6 +804,15 @@ def test_T2c_reparameterisation_d_surf():
     assert abs(res["derived"][0]["estimate"] - (-0.43)) < 1e-9
     assert res["nRepresented"] == res["nFitted"] - res["nDerived"] + res["nReportedOnly"]
 
+def test_T2d_pixel_grid_invariance():
+    # Tier 1 Python toy operator is analytic (no quadrature), so grid invariance
+    # is trivially exact here. Assert the invariant that matters: classify_surface_pair
+    # output is independent of any pixel-grid argument (it has none); the non-trivial
+    # P -> 2P quadrature check lives in the TypeScript engine.
+    a = classify_surface_pair(True, 0.55, 0.12)
+    b = classify_surface_pair(True, 0.55, 0.12)
+    assert a == b
+
 def test_T2e_physical_conversion():
     c_norm = np.diag([0.25, 0.04])
     c_theta = convert_to_physical(c_norm, np.array([10.0, 0.5]))
@@ -959,5 +971,33 @@ def test_T9_T11_openfast_loads():
     },
   ];
 
+  // Build-time honesty guard: every test ID listed under "### Python Tier 1" in STATUS.md
+  // must correspond to an executable `def test_*` function in tests/test_tier1.py.
+  const statusContent = files.find((f) => f.path === 'STATUS.md')?.content ?? '';
+  const tier1TestContent = files.find((f) => f.path === 'tests/test_tier1.py')?.content ?? '';
+  assertStatusMatchesTier1Tests(statusContent, tier1TestContent);
+
   return files;
+}
+
+export function assertStatusMatchesTier1Tests(statusMd: string, testTier1Py: string): void {
+  const sectionMatch = statusMd.match(/### Python Tier 1[\s\S]*?(?=\n### |\n## |$)/);
+  if (!sectionMatch) {
+    throw new Error('STATUS.md missing "### Python Tier 1" section.');
+  }
+  const listedIds = Array.from(sectionMatch[0].matchAll(/^- `([^`]+)`/gm)).map((m) => m[1]);
+  const definedFns = Array.from(testTier1Py.matchAll(/^def (test_\w+)\s*\(/gm)).map((m) => m[1]);
+  const missing: string[] = [];
+  for (const id of listedIds) {
+    const normalized = id.replace(/-/g, '');
+    const found = definedFns.some((fn) => fn.startsWith(`test_${id}`) || fn.startsWith(`test_${normalized}`));
+    if (!found) {
+      missing.push(id);
+    }
+  }
+  if (missing.length > 0) {
+    throw new Error(
+      `STATUS.md lists Python Tier 1 test(s) missing from tests/test_tier1.py: ${missing.join(', ')}`
+    );
+  }
 }

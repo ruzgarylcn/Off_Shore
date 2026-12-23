@@ -79,7 +79,7 @@ function yieldTick(): Promise<void> {
 }
 
 function isSafeRelPath(relPath: string): boolean {
-  if (!relPath || relPath.includes('\0') || relPath.includes('\\')) return false;
+  if (!relPath || relPath.includes('\u0000') || relPath.includes('\\')) return false;
   if (path.isAbsolute(relPath) || /^[a-zA-Z]:/.test(relPath)) return false;
   return !relPath.split('/').some((seg) => seg === '..' || seg === '');
 }
@@ -118,7 +118,7 @@ function loadRunBundleFromDisk(id: string): {
   figures: Array<{ id: string; title: string; caption: string; svg: string }>;
   files: Array<{ name: string; mime: string; content: string }>;
 } | null {
-  if (!id || id.includes('\0') || id.includes('\\') || id.includes('/') || id === '..' || id === '.') {
+  if (!id || id.includes('\u0000') || id.includes('\\') || id.includes('/') || id === '..' || id === '.') {
     return null;
   }
   const candidateDir = path.resolve(RUNS_DIR, id);
@@ -571,7 +571,7 @@ async function createApp() {
       return;
     }
     if (
-      decoded.includes('\0') ||
+      decoded.includes('\u0000') ||
       decoded.includes('\\') ||
       path.isAbsolute(decoded) ||
       /^[a-zA-Z]:/.test(decoded) ||
