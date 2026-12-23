@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { CANONICAL_CONFIG, configToYaml } from './constants.ts';
+import { CANONICAL_CONFIG, configToYaml, parseAndValidateConfig } from './constants.ts';
 import { runWebScientificTests, type TestCaseResult } from './tests.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -10,25 +10,29 @@ const DEFAULT_YAML_PATH = path.resolve(__dirname, '../../configs/default.yaml');
 
 const results: TestCaseResult[] = [...runWebScientificTests()];
 
-// Verify configs/default.yaml on disk matches configToYaml(CANONICAL_CONFIG) byte-for-byte
+// Parse configs/default.yaml on disk and assert it equals configToYaml(CANONICAL_CONFIG)
 try {
   const onDisk = fs.readFileSync(DEFAULT_YAML_PATH, 'utf8');
   const expected = configToYaml(CANONICAL_CONFIG);
-  const match = onDisk === expected;
+  const parsed = parseAndValidateConfig(onDisk);
+  const parsedYaml = parsed.config ? configToYaml(parsed.config) : '';
+  const match = parsed.errors.length === 0 && parsed.config !== null && parsedYaml === expected && onDisk === expected;
   results.push({
     id: 'CFG-YAML',
     scope: 'Web (TS)',
-    title: 'configs/default.yaml matches configToYaml(CANONICAL_CONFIG)',
+    title: 'configs/default.yaml parses and equals configToYaml(CANONICAL_CONFIG)',
     pass: match,
     detail: match
-      ? `Exact match (${expected.length} chars; k_mult=${CANONICAL_CONFIG.nominals.k_mult})`
-      : `Drift detected (disk=${onDisk.length} chars, canonical=${expected.length} chars)`,
+      ? `Parsed OK & exact match (${expected.length} chars; k_mult=${CANONICAL_CONFIG.nominals.k_mult})`
+      : parsed.errors.length > 0
+      ? `YAML parse/validation errors: ${parsed.errors.join('; ')}`
+      : `Drift detected (disk=${onDisk.length} chars, canonical=${expected.length} chars, parsedMatch=${parsedYaml === expected})`,
   });
 } catch (err) {
   results.push({
     id: 'CFG-YAML',
     scope: 'Web (TS)',
-    title: 'configs/default.yaml matches configToYaml(CANONICAL_CONFIG)',
+    title: 'configs/default.yaml parses and equals configToYaml(CANONICAL_CONFIG)',
     pass: false,
     detail: `Failed to read ${DEFAULT_YAML_PATH}: ${err instanceof Error ? err.message : String(err)}`,
   });
