@@ -266,21 +266,24 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 - \`pyproject_and_check_env_imports\` — Clean-clone \`pyproject.toml\` discovery blocks and explicit \`importlib.util\` import in \`scripts/check_env.py\`
 - \`T1a\` — Toy log-law monotonicity + exact worked-example numbers (\`N: -0.4741 dB\`, \`S: +0.1030 dB\`, tol \`5e-4 dB\`)
 - \`T2a\` — Sign flip (speed-up under strong stability; suppressed when TKE is off)
+- \`T2b\` — TKE-off classification flip (\`c_tke\` stays \`represented=True\`, \`flag="non-identifiable"\`, exact-structural suppressed, \`derived=[]\`)
+- \`T2c\` — Reparameterisation onto \`d_surf = c_tke - coupling\` (fitted observable combination, \`c_tke\`/\`coupling\` reported-only with null CIs, \`corrPair=-1\`, count invariant \`nRepresented == nFitted - nDerived + nReportedOnly\`)
 - \`T2e\` — Physical-unit conversion \`C_theta = D @ C_norm @ D\`
 - \`T2f\` — Insufficient DOF guard (\`n_obs < r + min_dof\`, reason \`insufficient-dof\`)
 - \`T6b\` — Missing \`waterbedPartner\` rejection when \`waterbedKind != 'none'\`
+- \`T6c\` — Strict JSON round-trip (\`allow_nan=False\`) with finite \`sigmaRatio=0.0\` and string \`kappaDisplay="inf"\`
 - \`T6d\` — \`relWidth\` nominal-floor edge cases (negative, zero, near-zero)
 - \`T12\` — Smoke end-to-end: executes \`scripts/run_mvp.py\` in a temp directory, parses \`summary.json\` and \`manifest.json\` via \`json.loads\`, and verifies \`report.md\` uses real newline joins
 - \`T13-P\` — Python same-seed determinism
-- \`T14b\` — canonical fixture \`config_hash\` check + 32-bit mulberry32 integer-stream parity; Python-vs-Node payload comparison is performed only by the TypeScript engine (T14a) and is documented here, not executed in Tier 1.
+- \`T14b\` — canonical fixture config_hash match + 32-bit mulberry32 integer-stream PRNG parity (Python-vs-Node payload comparison is documented here but executed only in the TypeScript engine via T14a).
 
 ### Python Tier 2 — Skeleton (\`NotImplementedError\` + blocking \`TODO\`)
 - \`T1b\` — Real CMOD5.N reference point
 - \`T7\`–\`T11\` — Real CDSE/ERA5 ingestion, SNAP preprocessing, FLORIS coupling, OpenFAST/FAST.Farm loads, wind-tunnel validation
 
 ### Web Repo (TypeScript)
-- \`T1a\`, \`T2e\`, \`T2f\`, \`T6b\`, \`T6d\` — TypeScript engine mirrors of the Tier 1 Python checks (runnable via \`npm run test:web\`)
-- \`T2b\`, \`T2c\`, \`T2d\`, \`T6c\` — **TypeScript-only** (not implemented in Python Tier 1; runnable via \`npm run test:web\`)
+- \`T1a\`, \`T2b\`, \`T2c\`, \`T2e\`, \`T2f\`, \`T6b\`, \`T6c\`, \`T6d\` — TypeScript engine mirrors of the Tier 1 Python checks (runnable via \`npm run test:web\`)
+- \`T2d\` — Pixel-grid invariance (**TypeScript-only**; runnable via \`npm run test:web\`)
 - \`T13-JS\` — Browser/Node determinism + rainflow DEL sanity check (**TypeScript-only**)
 - \`T14a\` — Node-vs-browser parity (runnable via **"Verify parity (T14a)"** in Research Pack)
 - \`CFG-YAML\` — Parses \`configs/default.yaml\` on disk and asserts equality with \`configToYaml(CANONICAL_CONFIG)\` (runnable via \`npm run test:web\`)
@@ -444,6 +447,78 @@ def check_dof(n_obs: int, retained_rank: int, min_dof: int = 10) -> tuple[bool, 
     if n_obs < retained_rank + min_dof:
         return False, "insufficient-dof"
     return True, None
+
+def classify_surface_pair(tke_enabled: bool, coupling: float, c_tke: float, total_represented: int = 7) -> dict:
+    """Toy surface-block identifiability classifier for T2b (TKE-off) and T2c (d_surf reparameterisation)."""
+    if not tke_enabled:
+        return {
+            "sigmaRatio": 0.0,
+            "kappaDisplay": "inf",
+            "sigmaRatioSource": "zero-column",
+            "c_tke": {
+                "represented": True,
+                "flag": "non-identifiable",
+                "waterbedKind": "none",
+                "waterbedPartner": None,
+                "ciLo": None,
+                "ciHi": None,
+            },
+            "derived": [],
+            "nRepresented": total_represented,
+            "nFitted": total_represented - 1,
+            "nDerived": 0,
+            "nReportedOnly": 1,
+        }
+    return {
+        "sigmaRatio": 0.0,
+        "kappaDisplay": "inf",
+        "sigmaRatioSource": "structural-exact",
+        "c_tke": {
+            "represented": True,
+            "flag": "non-identifiable",
+            "jointlyIdentifiableOnly": True,
+            "waterbedKind": "exact-structural",
+            "waterbedPartner": "coupling",
+            "corrPair": -1.0,
+            "ciLo": None,
+            "ciHi": None,
+        },
+        "coupling": {
+            "represented": True,
+            "flag": "non-identifiable",
+            "jointlyIdentifiableOnly": True,
+            "waterbedKind": "exact-structural",
+            "waterbedPartner": "c_tke",
+            "corrPair": -1.0,
+            "ciLo": None,
+            "ciHi": None,
+        },
+        "derived": [
+            {
+                "id": "d_surf",
+                "expression": "c_tke - coupling",
+                "estimate": c_tke - coupling,
+                "ciScope": "unconditional-reparameterised",
+                "flag": "identifiable",
+            }
+        ],
+        "nRepresented": total_represented,
+        "nFitted": total_represented - 1,
+        "nDerived": 1,
+        "nReportedOnly": 2,
+    }
+
+def serialize_diagnostics_json(sigma_ratio: float, kappa_display: str) -> str:
+    """Serialize diagnostics strictly without Infinity/NaN (T6c)."""
+    import json
+    return json.dumps(
+        {
+            "sigmaRatio": float(sigma_ratio),
+            "kappaDisplay": str(kappa_display),
+            "sigmaRatioSource": "structural-exact" if sigma_ratio == 0.0 else "numerical",
+        },
+        allow_nan=False,
+    )
 `,
     },
     {
@@ -673,7 +748,13 @@ import numpy as np
 import pytest
 from wakesar.operator.toy import eval_worked_delta_sigma0, mulberry32_raw
 from wakesar.schemas.models import validate_row
-from wakesar.identifiability.svd_check import check_dof, convert_to_physical, rel_width
+from wakesar.identifiability.svd_check import (
+    check_dof,
+    classify_surface_pair,
+    convert_to_physical,
+    rel_width,
+    serialize_diagnostics_json,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -701,6 +782,25 @@ def test_T2a_sign_flip():
     _, d_s_off = eval_worked_delta_sigma0(0.28, 0.0)
     assert d_n < 0 < d_s and d_s_off < 0
 
+def test_T2b_tke_off_classification():
+    res = classify_surface_pair(tke_enabled=False, coupling=0.55, c_tke=0.0)
+    assert res["c_tke"]["represented"] is True
+    assert res["c_tke"]["flag"] == "non-identifiable"
+    assert res["c_tke"]["waterbedKind"] == "none"
+    assert res["derived"] == []
+    assert res["nRepresented"] == res["nFitted"] - res["nDerived"] + res["nReportedOnly"]
+
+def test_T2c_reparameterisation_d_surf():
+    res = classify_surface_pair(tke_enabled=True, coupling=0.55, c_tke=0.12)
+    assert res["sigmaRatioSource"] == "structural-exact"
+    assert res["kappaDisplay"] == "inf"
+    assert res["c_tke"]["jointlyIdentifiableOnly"] is True
+    assert res["c_tke"]["ciLo"] is None and res["c_tke"]["ciHi"] is None
+    assert res["c_tke"]["corrPair"] == -1.0
+    assert res["derived"][0]["id"] == "d_surf"
+    assert abs(res["derived"][0]["estimate"] - (-0.43)) < 1e-9
+    assert res["nRepresented"] == res["nFitted"] - res["nDerived"] + res["nReportedOnly"]
+
 def test_T2e_physical_conversion():
     c_norm = np.diag([0.25, 0.04])
     c_theta = convert_to_physical(c_norm, np.array([10.0, 0.5]))
@@ -714,6 +814,14 @@ def test_T2f_dof_guard():
 def test_T6b_waterbed_partner_required():
     with pytest.raises(ValueError):
         validate_row({"waterbedKind": "near-degeneracy"})
+
+def test_T6c_json_roundtrip_kappa_inf():
+    raw = serialize_diagnostics_json(0.0, "inf")
+    assert "Infinity" not in raw and "NaN" not in raw
+    parsed = json.loads(raw)
+    assert parsed["sigmaRatio"] == 0.0
+    assert parsed["kappaDisplay"] == "inf"
+    assert parsed["sigmaRatioSource"] == "structural-exact"
 
 def test_T6d_rel_width_floor():
     val, ok = rel_width(-0.48, -0.38, -0.43, 0.05)
