@@ -279,7 +279,7 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 - \`T6d\` — \`relWidth\` nominal-floor edge cases (negative, zero, near-zero)
 - \`T12\` — Smoke end-to-end
 - \`T13-P\` — Python same-seed determinism
-- \`T14b\` — canonical fixture \`config_hash\` match + 32-bit integer-stream PRNG parity (Python-vs-Node payload comparison is documented here but executed only in the TypeScript engine via T14a).
+- \`T14b\` — canonical fixture \`config_hash\` check + 32-bit mulberry32 integer-stream parity; Python-vs-Node payload comparison is performed only by the TypeScript engine (T14a) and is documented here, not executed in Tier 1.
 
 ### Python Tier 2 — Skeleton (\`NotImplementedError\` + blocking \`TODO\`)
 - \`T1b\` — Real CMOD5.N reference point
