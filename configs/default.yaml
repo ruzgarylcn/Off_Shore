@@ -1,0 +1,96 @@
+# WAKESAR v3.0 Canonical Illustrative Configuration
+# Physics: toy operator (NOT CMOD5.N, NOT FLORIS, NOT OpenFAST)
+# Any edit to canonical defaults invalidates the T14b Node parity fixture.
+
+project:
+  name: wakesar
+  version: "0.4.2"
+  physics: toy
+  arm: none
+
+site:
+  id: synthetic-north-sea
+  label: Synthetic North Sea Array (toy)
+  rotor_diameter_m: 120.0
+  hub_height_m: 90.0
+
+mvp:
+  scenes: 12
+  looks: 4
+  seed: 1729
+  u_inf: 9.0
+  stability_mix:
+    U: 0.25
+    N: 0.35
+    S: 0.25
+    VS: 0.15
+  tke: true
+  alpha: 0.08
+  grid_m: 120.0
+  yaw_deg: 18.0
+
+identifiability:
+  scenes_per_class: 24
+  seed: 1729
+  ci: 0.95
+  method: reparameterised-ols
+  classes: [U, N, S, VS]
+  params: [k_mult, I_inf, sigma_wd, a_defl, x_nw, c_tke, coupling]
+  waterbed_check: true
+  min_dof: 10
+  condition_threshold: 0.001
+  sigma_snap_epsilon: 1.0e-12
+  null_space_tol: 1.0e-6
+  near_degeneracy_r: 0.9
+  t2d_grid_tol: 1.0e-3
+  rel_cutoffs:
+    identifiable: 0.25
+    weak: 0.60
+
+toy_log_law:
+  # Toy log-law (CMOD5.N-inspired, NOT CMOD5.N)
+  a_db: -22.4
+  b_db_per_dec: 9.6
+  u_ref_ms: 6.0
+  d_hub_ref: 0.25
+  warn_min_db: -30.0
+  warn_max_db: -5.0
+
+nominals:
+  # k_mult (Option A): true dimensionless wake-expansion multiplier
+  # k_eff = k_mult * (0.38 * I_inf + 0.004)  [VERIFY exact constants]
+  k_mult: 1.0
+  I_inf: 0.08
+  sigma_wd: 3.0
+  a_defl: 0.35
+  x_nw: 2.0
+
+nominal_floors:
+  k_mult: 0.13
+  I_inf: 0.01
+  sigma_wd: 0.5
+  a_defl: 0.05
+  x_nw: 0.25
+  c_tke: 0.05
+  coupling: 0.05
+  d_surf: 0.05
+
+stability_thresholds_h_over_L:
+  U_max: -0.1
+  N_max: 0.05
+  S_max: 0.3
+
+# Bounded placeholder coefficients [0.0, 1.0] — illustrative only, not measured
+coefficients:
+  U:
+    coupling: 0.72
+    c_tke: 0.08
+  N:
+    coupling: 0.55
+    c_tke: 0.12
+  S:
+    coupling: 0.28
+    c_tke: 0.38
+  VS:
+    coupling: 0.18
+    c_tke: 0.48

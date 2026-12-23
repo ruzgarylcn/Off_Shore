@@ -1,0 +1,6 @@
+{
+  "name": "WAKESAR Workbench",
+  "description": "Scientific workbench for synthetic SAR wind-farm wake observation, stability-driven sign reversal, parameter identifiability, and downloadable two-tier Python research repository.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

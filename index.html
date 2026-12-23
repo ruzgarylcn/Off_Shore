@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WAKESAR Workbench</title>
+    <meta
+      name="description"
+      content="Scientific workbench for synthetic SAR wind-farm wake observation, stability-driven sign reversal, parameter identifiability, and downloadable two-tier Python research repository."
+    />
+    <meta property="og:title" content="WAKESAR Workbench" />
+    <meta
+      property="og:description"
+      content="Scientific workbench for synthetic SAR wind-farm wake observation, stability-driven sign reversal, parameter identifiability, and downloadable two-tier Python research repository."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('wakesar.theme');
+          var html = document.documentElement;
+          var isDark = saved === 'dark' || html.getAttribute('data-theme') === 'dark';
+          if (isDark) {
+            html.classList.add('dark');
+            html.setAttribute('data-theme', 'dark');
+          } else {
+            html.classList.remove('dark');
+            html.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-paper text-ink antialiased selection:bg-slate-accent/20">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
