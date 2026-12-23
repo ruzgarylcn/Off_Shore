@@ -321,7 +321,7 @@ export const ResearchPackTab: React.FC<ResearchPackTabProps> = ({
                 <strong className="text-ink"><span className="font-mono">relWidth</span> floor rule:</strong> evaluate relative CI width using per-parameter <span className="font-mono">nominalFloor</span>; mark <span className="font-mono">relWidthApplicable = false</span> when <span className="font-mono">|nominal| &lt; floor</span>.
               </li>
               <li>
-                <strong className="text-ink">Table rendering, filtering and export:</strong> keep target-parameter rows separate from Derived Identifiable Combinations, enforce the count invariant <span className="font-mono">nRepresented = nFitted − nDerived + nReportedOnly</span>, and export CSV/JSON/SVG artifacts without <span className="font-mono">Infinity</span> or <span className="font-mono">NaN</span>.
+                <strong className="text-ink">Table rendering, filtering and export:</strong> keep target-parameter rows separate from Derived Identifiable Combinations, enforce the count invariant <span className="font-mono">nRepresented = nFitted − nDerived + nReportedOnly</span>, note that <span className="font-mono">not-represented</span> has expected count <span className="font-mono">0</span> in the fully-wired 7-parameter configuration, and export CSV/JSON/SVG artifacts without <span className="font-mono">Infinity</span> or <span className="font-mono">NaN</span>.
               </li>
             </ol>
           </div>

@@ -489,10 +489,20 @@ async function createApp() {
     const id = String(req.params.id);
     const run = runStore.get(id);
     if (run && run.bundle) {
+      let manifest: unknown | null = null;
+      const manifestFile = run.bundle.files.find((f) => f.name === 'manifest.json');
+      if (manifestFile) {
+        try {
+          manifest = JSON.parse(manifestFile.content) as unknown;
+        } catch {
+          manifest = null;
+        }
+      }
       res.json({
         descriptor: run.descriptor,
         summary: run.bundle.summary,
         reportMd: run.bundle.reportMd,
+        manifest,
         figures: run.bundle.figures,
         files: run.bundle.files,
       });
@@ -500,7 +510,14 @@ async function createApp() {
     }
     const diskBundle = loadRunBundleFromDisk(id);
     if (diskBundle) {
-      res.json(diskBundle);
+      res.json({
+        descriptor: diskBundle.descriptor,
+        summary: diskBundle.summary,
+        reportMd: diskBundle.reportMd,
+        manifest: diskBundle.manifest,
+        figures: diskBundle.figures,
+        files: diskBundle.files,
+      });
       return;
     }
     sendErr(res, 404, 'SUMMARY_NOT_READY', `Summary for ${id} is not available yet.`, 'Wait until status is done.');
