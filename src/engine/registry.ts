@@ -1,4 +1,6 @@
 export type FeatureTier = 'Tier 1' | 'Tier 2' | 'Hybrid';
+export type FeatureStatus = 'implemented' | 'skeleton' | 'planned';
+export type ExecutionTarget = 'python' | 'node';
 
 export interface FeatureSpec {
   id: string;
@@ -6,6 +8,9 @@ export interface FeatureSpec {
   group: number;
   phase: number;
   tier: FeatureTier;
+  status: FeatureStatus;
+  executable_in: ExecutionTarget[];
+  accept_tests_present: boolean;
   modulePath: string;
   cliEntrypoint: string;
   inputs: string[];
@@ -34,6 +39,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 1,
     tier: 'Hybrid',
+    status: 'implemented',
+    executable_in: ['python', 'node'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/ingest/sentinel1_discovery.py',
     cliEntrypoint: 'python -m wakesar run F01 --dry-run',
     inputs: ['farm_polygon', 'date_window'],
@@ -52,15 +60,18 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 2,
     tier: 'Tier 2',
+    status: 'skeleton',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/ingest/cdse_era5.py',
     cliEntrypoint: 'python -m wakesar run F02',
     inputs: ['sentinel1_candidates'],
     outputs: ['data/cache/{sha256[:12]}/'],
     needs_algorithm: ['F01'],
     needs_realdata: ['F01'],
-    accept_test_ids: ['test_T7_arm_a_sar_ingest'],
+    accept_test_ids: ['test_F02_cache_contract'],
     effort_days: 3,
-    honest_limit: 'Caches imagery only; cannot validate radiometry or atmospheric stability.',
+    honest_limit: 'Strict Tier 2 skeleton (NotImplementedError); only cache contract is verified offline.',
   },
   {
     id: 'F03',
@@ -68,15 +79,18 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 2,
     tier: 'Tier 2',
+    status: 'skeleton',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/ingest/sar_preprocess.py',
     cliEntrypoint: 'python -m wakesar run F03',
     inputs: ['raw_grd_scene'],
     outputs: ['sar_tile'],
     needs_algorithm: [],
     needs_realdata: ['F02'],
-    accept_test_ids: ['test_T7_arm_a_sar_ingest'],
+    accept_test_ids: ['test_F03_tile_schema_contract'],
     effort_days: 5,
-    honest_limit: 'Produces 10 m roughness-proxy sigma0, not hub-height velocity or turbulence.',
+    honest_limit: 'Strict Tier 2 skeleton (NotImplementedError); produces 10 m roughness-proxy sigma0, not hub wind.',
   },
   {
     id: 'F04',
@@ -84,6 +98,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 1,
     tier: 'Hybrid',
+    status: 'implemented',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/ingest/era5_collocate.py',
     cliEntrypoint: 'python -m wakesar run F04 --dry-run',
     inputs: ['sentinel1_candidates'],
@@ -93,7 +110,7 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     accept_test_ids: ['test_F04_collocation_offsets'],
     effort_days: 3,
     honest_limit: 'Reanalysis grid context (~25–31 km); misses sub-grid offshore boundary-layer transients.',
-    status_note: 'Pure-stdlib collocation core runs offline; live cdsapi retrieval is Tier 2.',
+    status_note: 'Pure-stdlib collocation core runs in Python CLI only; live cdsapi retrieval is Tier 2.',
   },
   {
     id: 'F05',
@@ -101,6 +118,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 1,
     tier: 'Tier 1',
+    status: 'implemented',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/stability/classify.py',
     cliEntrypoint: 'python -m wakesar run F05 --dry-run',
     inputs: ['collocated_era5'],
@@ -118,6 +138,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 2,
     tier: 'Hybrid',
+    status: 'implemented',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/ingest/scada_amalia.py',
     cliEntrypoint: 'python -m wakesar run F06 --dry-run',
     inputs: ['tno_scada_csvs'],
@@ -127,6 +150,7 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     accept_test_ids: ['test_F06_scada_cleaning_rules'],
     effort_days: 4,
     honest_limit: 'Normal operation only (no yaw trial, no met mast, no OEM curve); cannot validate yaw.',
+    status_note: 'Pure-stdlib cleaning core handles all 8 artefact classes with per-class counts; TNO CSV download is Tier 2.',
   },
   {
     id: 'F07',
@@ -134,6 +158,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 2,
     tier: 'Hybrid',
+    status: 'implemented',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/ingest/heading_cal.py',
     cliEntrypoint: 'python -m wakesar run F07 --dry-run',
     inputs: ['scada_10min'],
@@ -150,6 +177,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 2,
     tier: 'Tier 1',
+    status: 'implemented',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/ingest/advection_match.py',
     cliEntrypoint: 'python -m wakesar run F08 --dry-run',
     inputs: ['sar_tile', 'scada_10min', 'heading_offsets'],
@@ -159,7 +189,7 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     accept_test_ids: ['test_F08_advection_match'],
     effort_days: 3,
     gate_id: 'G3',
-    honest_limit: 'Quasi-stationary advection proxy; cannot prove wake-steering response.',
+    honest_limit: 'Quasi-stationary advection proxy (t - x/U, no DTW); cannot prove wake-steering response.',
     status_note: 'Runs on synthetic fixtures when F03 real SAR tiles are unmet.',
   },
   {
@@ -168,15 +198,18 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 2,
     tier: 'Tier 2',
+    status: 'skeleton',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/ingest/sar_wake_labels.py',
     cliEntrypoint: 'python -m wakesar run F09',
     inputs: ['sar_tile'],
     outputs: ['wake_labels'],
     needs_algorithm: [],
     needs_realdata: ['F03'],
-    accept_test_ids: ['test_T7_arm_a_sar_ingest'],
+    accept_test_ids: ['test_F09_label_alignment_contract'],
     effort_days: 2,
-    honest_limit: '500 m region-growing masks carry algorithm bias; not ground-truth velocity fields.',
+    honest_limit: 'Strict Tier 2 skeleton (NotImplementedError); 500 m region-growing masks carry algorithm bias.',
   },
   {
     id: 'F10',
@@ -184,15 +217,18 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 2,
     tier: 'Tier 2',
+    status: 'skeleton',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/ingest/arm_b.py',
     cliEntrypoint: 'python -m wakesar run F10',
     inputs: ['arm_b_archives'],
     outputs: ['arm_b_frames'],
     needs_algorithm: [],
     needs_realdata: [],
-    accept_test_ids: ['test_T7_arm_a_sar_ingest'],
+    accept_test_ids: ['test_F10_arm_b_schema_contract'],
     effort_days: 5,
-    honest_limit: 'Onshore/tunnel yaw & loads only; no co-located SAR (never merges with Arm A).',
+    honest_limit: 'Strict Tier 2 skeleton (NotImplementedError); onshore/tunnel yaw & loads only, never merges with Arm A.',
   },
   {
     id: 'F11',
@@ -200,7 +236,10 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 1,
     phase: 2,
     tier: 'Tier 1',
-    modulePath: 'data_cards/README.md',
+    status: 'implemented',
+    executable_in: ['python'],
+    accept_tests_present: true,
+    modulePath: 'src/wakesar/data_cards_guard.py',
     cliEntrypoint: 'python -m wakesar run F11',
     inputs: ['dataset_registry'],
     outputs: ['data_cards/README.md', 'data_cards/D01..D10.md'],
@@ -209,6 +248,7 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     accept_test_ids: ['test_F11_loader_has_card'],
     effort_days: 2,
     honest_limit: 'Tracks provenance and [VERIFY] items; does not verify upstream link permanence.',
+    status_note: 'Build-time guard fails if any loader in src/wakesar/ingest/ lacks a valid D01–D10 data card.',
   },
 
   // Group 2 — Real physics & observation operator
@@ -218,6 +258,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 2,
     phase: 3,
     tier: 'Tier 2',
+    status: 'skeleton',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/cmod/cmod5n.py',
     cliEntrypoint: 'python -m wakesar run F12',
     inputs: ['u10', 'incidence_angle', 'azimuth_look'],
@@ -234,6 +277,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 2,
     phase: 3,
     tier: 'Hybrid',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/operator/toy.py',
     cliEntrypoint: 'python -m wakesar run F13 --dry-run',
     inputs: ['stability', 'theta'],
@@ -250,6 +296,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 2,
     phase: 3,
     tier: 'Hybrid',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/operator/toy.py',
     cliEntrypoint: 'python -m wakesar run F14 --dry-run',
     inputs: ['theta', 'stability'],
@@ -266,6 +315,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 2,
     phase: 3,
     tier: 'Tier 2',
+    status: 'skeleton',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/wake/floris_adapter.py',
     cliEntrypoint: 'python -m wakesar run F15',
     inputs: ['farm_layout', 'theta'],
@@ -284,6 +336,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 3,
     phase: 4,
     tier: 'Tier 2',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/segmentation/model.py',
     cliEntrypoint: 'python -m wakesar run F16',
     inputs: ['sar_tile', 'wake_labels'],
@@ -300,6 +355,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 3,
     phase: 4,
     tier: 'Tier 2',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/inference/invert.py',
     cliEntrypoint: 'python -m wakesar run F17',
     inputs: ['wake_obs', 'sar_tile'],
@@ -317,6 +375,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 3,
     phase: 4,
     tier: 'Hybrid',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/identifiability/svd_check.py',
     cliEntrypoint: 'python -m wakesar run F18 --dry-run',
     inputs: ['theta_post', 'stability'],
@@ -341,6 +402,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 3,
     phase: 4,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/validation/harness.py',
     cliEntrypoint: 'python -m wakesar run F19 --dry-run',
     inputs: ['scada_10min', 'sar_scada_matches', 'theta_post'],
@@ -357,6 +421,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 3,
     phase: 4,
     tier: 'Hybrid',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/uncertainty/conformal.py',
     cliEntrypoint: 'python -m wakesar run F20 --dry-run',
     inputs: ['class_diagnostics', 'validation_matrix'],
@@ -375,6 +442,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 4,
     phase: 5,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/decision/yaw_opt.py',
     cliEntrypoint: 'python -m wakesar run F21 --dry-run',
     inputs: ['identifiability_row', 'conformal_intervals', 'del_table'],
@@ -391,6 +461,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 4,
     phase: 5,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/decision/bias_robustness.py',
     cliEntrypoint: 'python -m wakesar run F22 --dry-run',
     inputs: ['yaw_policy', 'heading_offsets'],
@@ -407,6 +480,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 4,
     phase: 5,
     tier: 'Tier 2',
+    status: 'skeleton',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/loads/openfast_driver.py',
     cliEntrypoint: 'python -m wakesar run F23',
     inputs: ['yaw_policy', 'hub_velocity_field'],
@@ -423,6 +499,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 4,
     phase: 5,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/loads/rainflow_proxy.py',
     cliEntrypoint: 'python -m wakesar run F24a --dry-run',
     inputs: ['synthetic_stress_series'],
@@ -439,6 +518,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 4,
     phase: 5,
     tier: 'Tier 2',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/loads/openfast_driver.py',
     cliEntrypoint: 'python -m wakesar run F24b',
     inputs: ['load_case'],
@@ -455,6 +537,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 4,
     phase: 5,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/loads/surrogate_proxy.py',
     cliEntrypoint: 'python -m wakesar run F25a --dry-run',
     inputs: ['del_table'],
@@ -471,6 +556,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 4,
     phase: 5,
     tier: 'Tier 2',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/loads/surrogate_tunnel.py',
     cliEntrypoint: 'python -m wakesar run F25b',
     inputs: ['load_case', 'arm_b_frames'],
@@ -489,6 +577,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 5,
     phase: 6,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/eval/ope.py',
     cliEntrypoint: 'python -m wakesar run F26 --dry-run',
     inputs: ['yaw_policy', 'arm_b_frames'],
@@ -505,6 +596,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 5,
     phase: 6,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/eval/natural_yaw.py',
     cliEntrypoint: 'python -m wakesar run F27 --dry-run',
     inputs: ['scada_10min', 'heading_offsets'],
@@ -521,6 +615,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 5,
     phase: 6,
     tier: 'Hybrid',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/eval/transfer.py',
     cliEntrypoint: 'python -m wakesar run F28 --dry-run',
     inputs: ['validation_matrix', 'theta_post'],
@@ -537,6 +634,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 5,
     phase: 6,
     tier: 'Hybrid',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/eval/ablations.py',
     cliEntrypoint: 'python -m wakesar run F29 --dry-run',
     inputs: ['class_diagnostics', 'conformal_intervals', 'yaw_policy'],
@@ -553,6 +653,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 5,
     phase: 1,
     tier: 'Tier 1',
+    status: 'implemented',
+    executable_in: ['python', 'node'],
+    accept_tests_present: true,
     modulePath: 'src/wakesar/gates.py',
     cliEntrypoint: 'python -m wakesar run gate-check',
     inputs: ['sentinel1_candidates', 'stability', 'sar_scada_matches', 'theta_post'],
@@ -562,7 +665,7 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     accept_test_ids: ['test_F30_gates_and_g4_pivot'],
     effort_days: 2,
     honest_limit: 'Reports PASS/FAIL/NOT-YET-MEASURABLE honestly; cannot rescue missing open data.',
-    status_note: 'Always executes; unmet G3/G5 return NOT-YET-MEASURABLE; G4 pivot testable via synthetic fixture.',
+    status_note: 'Always executes; --pivot-test runs in Python CLI only (HTTP 501 PYTHON_REQUIRED on Node).',
   },
 
   // Group 6 — Reproducibility, provenance & hygiene
@@ -572,6 +675,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 6,
     phase: 1,
     tier: 'Tier 1',
+    status: 'implemented',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'scripts/check_env.py',
     cliEntrypoint: 'python scripts/check_env.py',
     inputs: [],
@@ -588,6 +694,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 6,
     phase: 7,
     tier: 'Tier 1',
+    status: 'implemented',
+    executable_in: ['python', 'node'],
+    accept_tests_present: true,
     modulePath: 'src/engine/artifacts.ts',
     cliEntrypoint: 'python scripts/run_mvp.py',
     inputs: ['configs/default.yaml'],
@@ -604,6 +713,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 6,
     phase: 7,
     tier: 'Tier 1',
+    status: 'implemented',
+    executable_in: ['python', 'node'],
+    accept_tests_present: true,
     modulePath: 'src/repo/pythonRepo.ts',
     cliEntrypoint: 'npm run build',
     inputs: ['src/engine/registry.ts'],
@@ -620,6 +732,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 6,
     phase: 1,
     tier: 'Tier 1',
+    status: 'implemented',
+    executable_in: ['python'],
+    accept_tests_present: true,
     modulePath: 'scripts/run_mvp.py',
     cliEntrypoint: 'python scripts/run_mvp.py',
     inputs: ['src/repo/pythonRepo.ts'],
@@ -637,6 +752,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 6,
     phase: 7,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: '.github/workflows/ci.yml',
     cliEntrypoint: 'npm run lint && npm run test:web',
     inputs: ['pyproject.toml', 'package.json'],
@@ -653,6 +771,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 6,
     phase: 7,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['node'],
+    accept_tests_present: false,
     modulePath: 'server.ts',
     cliEntrypoint: 'npm run start',
     inputs: ['out/runs/'],
@@ -671,6 +792,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 7,
     phase: 8,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['node'],
+    accept_tests_present: false,
     modulePath: 'src/components/Sigma0Canvas.tsx',
     cliEntrypoint: 'npm run dev',
     inputs: ['sigma0_field'],
@@ -688,6 +812,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 7,
     phase: 8,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['node'],
+    accept_tests_present: false,
     modulePath: 'src/components/ResearchPackTab.tsx',
     cliEntrypoint: 'npm run dev',
     inputs: ['class_diagnostics'],
@@ -704,6 +831,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 7,
     phase: 8,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['node'],
+    accept_tests_present: false,
     modulePath: 'src/components/ResearchPackTab.tsx',
     cliEntrypoint: 'npm run dev',
     inputs: ['configs/default.yaml'],
@@ -720,6 +850,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 7,
     phase: 8,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/claims_lint.py',
     cliEntrypoint: 'python -m wakesar run F40',
     inputs: ['README.md', 'report.md'],
@@ -736,6 +869,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 7,
     phase: 8,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python'],
+    accept_tests_present: false,
     modulePath: 'src/wakesar/report/export_a4.py',
     cliEntrypoint: 'python -m wakesar run report',
     inputs: ['validation_matrix', 'ablations.md'],
@@ -752,6 +888,9 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
     group: 7,
     phase: 8,
     tier: 'Tier 1',
+    status: 'planned',
+    executable_in: ['python', 'node'],
+    accept_tests_present: false,
     modulePath: 'src/components/ResearchPackTab.tsx',
     cliEntrypoint: 'python -m wakesar run F42',
     inputs: ['gate_result'],
@@ -766,6 +905,22 @@ export const FEATURE_REGISTRY: readonly FeatureSpec[] = [
 
 export const TOTAL_EFFORT_DAYS = FEATURE_REGISTRY.reduce((sum, f) => sum + f.effort_days, 0);
 
+/** Features explicitly dropped in the 12-week compressed track (N-1 honesty). */
+export const COMPRESSED_12WK_DROP_LIST: ReadonlyArray<{ id: string; removed_claim: string }> = [
+  { id: 'F09', removed_claim: 'SAR_WAKE benchmark label ingestion & IoU comparison' },
+  { id: 'F16', removed_claim: 'Physics-regularized ML wake segmentation / IoU claims' },
+  { id: 'F22', removed_claim: 'Wind-direction bias robustness table (±2° / ±5°)' },
+  { id: 'F23', removed_claim: 'FAST.Farm + OpenFAST IEA 15 MW structural load campaign' },
+  { id: 'F24b', removed_claim: 'Rainflow DEL computed on real OpenFAST channels' },
+  { id: 'F25b', removed_claim: 'Wind-tunnel load surrogate validation (Campagnolo)' },
+  { id: 'F26', removed_claim: 'Offline policy evaluation (OPE) on Arm B toggles' },
+  { id: 'F27', removed_claim: 'Observational natural-experiment yaw response curve' },
+  { id: 'F28', removed_claim: 'Cross-farm leave-one-farm-out transfer matrix' },
+  { id: 'F29', removed_claim: 'Full multi-seed ablation suite (ablations.md)' },
+  { id: 'F35', removed_claim: 'Automated GitHub Actions CI & nightly slow-job claim' },
+  { id: 'F41', removed_claim: 'Print-ready A4 HTML / plain pdflatex bundle export' },
+];
+
 export function getFeatureById(id: string): FeatureSpec | undefined {
   return FEATURE_REGISTRY.find((f) => f.id.toLowerCase() === id.toLowerCase());
 }
@@ -775,7 +930,8 @@ export function generateRegistryPy(): string {
   const pyJson = JSON.stringify(FEATURE_REGISTRY, null, 2);
   return `"""Single-source WAKESAR feature registry (generated from src/engine/registry.ts).
 
-Do NOT edit by hand — build-time check asserts exact id/tier/needs/accept_test_ids parity.
+Do NOT edit by hand — build-time check asserts exact parity for id, tier, status,
+executable_in, accept_tests_present, needs_algorithm, needs_realdata, accept_test_ids.
 """
 from __future__ import annotations
 import json
@@ -798,7 +954,7 @@ def total_effort_days() -> int:
 `;
 }
 
-/** Build-time drift assertion (N-2): verify TS registry and generated Python registry match exactly. */
+/** Build-time drift assertion (N-2 / FIX B / FIX C): verify TS and generated Python registries match exactly. */
 export function assertRegistriesIdentical(registryPyContent: string): void {
   const m = registryPyContent.match(/json\.loads\(r'''([\s\S]*?)'''\)/);
   if (!m) {
@@ -814,6 +970,9 @@ export function assertRegistriesIdentical(registryPyContent: string): void {
     const same =
       a.id === b.id &&
       a.tier === b.tier &&
+      a.status === b.status &&
+      a.accept_tests_present === b.accept_tests_present &&
+      JSON.stringify(a.executable_in) === JSON.stringify(b.executable_in) &&
       JSON.stringify(a.needs_algorithm) === JSON.stringify(b.needs_algorithm) &&
       JSON.stringify(a.needs_realdata) === JSON.stringify(b.needs_realdata) &&
       JSON.stringify(a.accept_test_ids) === JSON.stringify(b.accept_test_ids);
@@ -823,10 +982,25 @@ export function assertRegistriesIdentical(registryPyContent: string): void {
   }
 }
 
+export const DEFAULT_SATISFIED_PHASE2: Set<string> = new Set([
+  'F01',
+  'F04',
+  'F05',
+  'F06',
+  'F07',
+  'F08',
+  'F11',
+  'F30',
+  'F31',
+  'F32',
+  'F33',
+  'F34',
+]);
+
 /** Evaluate DAG eligibility for a feature: refuse ONLY on unmet needs_algorithm; flag synthetic mode on unmet needs_realdata. */
 export function evaluateFeatureEligibility(
   featureId: string,
-  satisfiedIds: Set<string> = new Set(['F01', 'F04', 'F05', 'F30', 'F31', 'F32', 'F33', 'F34'])
+  satisfiedIds: Set<string> = DEFAULT_SATISFIED_PHASE2
 ): {
   allowed: boolean;
   mode: 'real-data' | 'synthetic-fixtures-only';
@@ -853,4 +1027,58 @@ export function evaluateFeatureEligibility(
     unmetRealdata,
     feature,
   };
+}
+
+/** Shared HTTP 501 / DAG decision helper used by both Express server.ts and run_web_tests.ts (FIX C). */
+export function resolveApiFeatureExecution(
+  featureId: string,
+  opts?: { pivotTest?: boolean; satisfiedIds?: Set<string> }
+):
+  | { httpStatus: 404; error: { code: 'FEATURE_NOT_FOUND'; message: string; hint: string } }
+  | { httpStatus: 422; error: { code: 'UNMET_NEEDS_ALGORITHM'; message: string; hint: string } }
+  | { httpStatus: 501; error: { code: 'PYTHON_REQUIRED'; message: string; hint: string } }
+  | { httpStatus: 200; elig: ReturnType<typeof evaluateFeatureEligibility> & { feature: FeatureSpec } } {
+  const spec = getFeatureById(featureId);
+  if (!spec) {
+    return {
+      httpStatus: 404,
+      error: {
+        code: 'FEATURE_NOT_FOUND',
+        message: `Feature ${featureId} is not in FEATURE_REGISTRY.`,
+        hint: 'Inspect GET /api/features for valid IDs (F01–F42, F24a/b, F25a/b).',
+      },
+    };
+  }
+  if (spec.id === 'F30' && opts?.pivotTest) {
+    return {
+      httpStatus: 501,
+      error: {
+        code: 'PYTHON_REQUIRED',
+        message: 'F30 --pivot-test executes only in the Python engine in this container.',
+        hint: 'python -m wakesar run F30 --pivot-test',
+      },
+    };
+  }
+  if (!spec.executable_in.includes('node')) {
+    return {
+      httpStatus: 501,
+      error: {
+        code: 'PYTHON_REQUIRED',
+        message: `${spec.id} executes only in the Python engine in this container.`,
+        hint: spec.cliEntrypoint,
+      },
+    };
+  }
+  const elig = evaluateFeatureEligibility(spec.id, opts?.satisfiedIds);
+  if (!elig.allowed || !elig.feature) {
+    return {
+      httpStatus: 422,
+      error: {
+        code: 'UNMET_NEEDS_ALGORITHM',
+        message: `Feature ${spec.id} refused: unmet needs_algorithm=[${elig.unmetAlgorithm.join(', ')}].`,
+        hint: 'Satisfy upstream Tier 1/Hybrid algorithmic dependencies first.',
+      },
+    };
+  }
+  return { httpStatus: 200, elig: { ...elig, feature: elig.feature } };
 }

@@ -17,8 +17,7 @@ import {
 import {
   FEATURE_REGISTRY,
   TOTAL_EFFORT_DAYS,
-  evaluateFeatureEligibility,
-  getFeatureById,
+  resolveApiFeatureExecution,
 } from './src/engine/registry.ts';
 import { computeParityPayloadForSeed } from './src/engine/tests.ts';
 import type {
@@ -336,7 +335,7 @@ async function createApp() {
   const app = express();
   app.use(express.json({ limit: '512kb' }));
 
-  const featuresAvailable = FEATURE_REGISTRY.filter((f) => f.phase === 1).map((f) => f.id);
+  const featuresAvailable = FEATURE_REGISTRY.filter((f) => f.status === 'implemented').map((f) => f.id);
 
   app.get('/api/health', (_req: Request, res: Response) => {
     const payload: HealthPayload = {
@@ -374,28 +373,19 @@ async function createApp() {
       return;
     }
     const rawId = String(req.params.id ?? '').trim();
-    const spec = getFeatureById(rawId);
-    if (!spec) {
-      sendErr(
-        res,
-        404,
-        'FEATURE_NOT_FOUND',
-        `Feature ${rawId} is not in FEATURE_REGISTRY.`,
-        'Inspect GET /api/features for valid IDs (F01–F42, F24a/b, F25a/b).'
-      );
+    const pivotTest =
+      Boolean((req.body as { pivot_test?: boolean } | undefined)?.pivot_test) ||
+      req.query.pivot_test === '1' ||
+      req.query.pivot_test === 'true';
+
+    const decision = resolveApiFeatureExecution(rawId, { pivotTest });
+    if (decision.httpStatus !== 200) {
+      sendErr(res, decision.httpStatus, decision.error.code, decision.error.message, decision.error.hint);
       return;
     }
-    const elig = evaluateFeatureEligibility(spec.id);
-    if (!elig.allowed) {
-      sendErr(
-        res,
-        422,
-        'UNMET_NEEDS_ALGORITHM',
-        `Feature ${spec.id} refused: unmet needs_algorithm=[${elig.unmetAlgorithm.join(', ')}].`,
-        'Satisfy upstream Tier 1/Hybrid algorithmic dependencies first.'
-      );
-      return;
-    }
+
+    const { elig } = decision;
+    const spec = elig.feature;
     const result: Record<string, unknown> =
       spec.id === 'F01'
         ? {
@@ -416,20 +406,17 @@ async function createApp() {
             ],
           }
         : {
-            note:
-              spec.phase === 1
-                ? `Feature ${spec.id} is implemented in Phase 1 (pure-stdlib Python CLI).`
-                : `Feature ${spec.id} passed needs_algorithm check; scheduled for Phase ${spec.phase}.`,
+            note: `Feature ${spec.id} is implemented (executable_in=${spec.executable_in.join(',')}).`,
           };
 
     res.json({
       id: spec.id,
       tier: spec.tier,
+      status: spec.status,
       mode: spec.id === 'F01' ? 'synthetic-fixtures-only' : elig.mode,
       unmet_realdata: elig.unmetRealdata,
       execution: 'node',
       physics: 'toy',
-      status: spec.phase === 1 ? 'ok' : 'eligible-stub',
       result,
     });
   });

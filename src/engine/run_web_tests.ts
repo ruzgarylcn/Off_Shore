@@ -2,7 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { CANONICAL_CONFIG, configToYaml, parseAndValidateConfig } from './constants.ts';
-import { FEATURE_REGISTRY, TOTAL_EFFORT_DAYS, assertRegistriesIdentical, generateRegistryPy } from './registry.ts';
+import {
+  FEATURE_REGISTRY,
+  TOTAL_EFFORT_DAYS,
+  assertRegistriesIdentical,
+  generateRegistryPy,
+  resolveApiFeatureExecution,
+} from './registry.ts';
 import { runWebScientificTests, type TestCaseResult } from './tests.ts';
 import { buildPythonRepoFiles } from '../repo/pythonRepo.ts';
 
@@ -40,7 +46,7 @@ try {
   });
 }
 
-// Single-source registry & embedded Python repo self-check (N-2 / F34)
+// Single-source registry & embedded Python repo self-check (N-2 / F34 / FIX B)
 try {
   const regPy = generateRegistryPy();
   assertRegistriesIdentical(regPy);
@@ -48,7 +54,7 @@ try {
   results.push({
     id: 'REG-SYNC',
     scope: 'Web (TS)',
-    title: 'TS/Python registry parity & STATUS.md self-check',
+    title: 'TS/Python registry parity & STATUS.md/data-card guards',
     pass: true,
     detail: `${FEATURE_REGISTRY.length} features (${TOTAL_EFFORT_DAYS} days), ${files.length} repo files verified`,
   });
@@ -56,9 +62,36 @@ try {
   results.push({
     id: 'REG-SYNC',
     scope: 'Web (TS)',
-    title: 'TS/Python registry parity & STATUS.md self-check',
+    title: 'TS/Python registry parity & STATUS.md/data-card guards',
     pass: false,
     detail: err instanceof Error ? err.message : String(err),
+  });
+}
+
+// FIX C: CLI-only features & F30 --pivot-test must return HTTP 501 PYTHON_REQUIRED with no summary/metrics keys
+{
+  const rF04 = resolveApiFeatureExecution('F04');
+  const rF06 = resolveApiFeatureExecution('F06');
+  const rPivot = resolveApiFeatureExecution('F30', { pivotTest: true });
+  const rF01 = resolveApiFeatureExecution('F01');
+  const noPayloadLeak = (obj: object) => !('summary' in obj) && !('metrics' in obj) && !('result' in obj);
+  const ok =
+    rF04.httpStatus === 501 &&
+    rF04.error.code === 'PYTHON_REQUIRED' &&
+    noPayloadLeak(rF04) &&
+    rF06.httpStatus === 501 &&
+    rF06.error.code === 'PYTHON_REQUIRED' &&
+    noPayloadLeak(rF06) &&
+    rPivot.httpStatus === 501 &&
+    rPivot.error.code === 'PYTHON_REQUIRED' &&
+    noPayloadLeak(rPivot) &&
+    rF01.httpStatus === 200;
+  results.push({
+    id: 'API-501',
+    scope: 'Web (TS)',
+    title: 'CLI-only features return 501 PYTHON_REQUIRED (no payload leak)',
+    pass: ok,
+    detail: `F04=${rF04.httpStatus}/${rF04.httpStatus === 501 ? rF04.error.code : 'ERR'}, F06=${rF06.httpStatus}, F30-pivot=${rPivot.httpStatus}, F01=${rF01.httpStatus}`,
   });
 }
 
