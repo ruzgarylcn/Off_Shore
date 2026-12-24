@@ -207,7 +207,7 @@ export const ResearchPackTab: React.FC<ResearchPackTabProps> = ({
           <div className="border border-line rounded-[6px] bg-surface p-4 space-y-2.5">
             <h2 className="text-sm font-medium text-ink">Executive Brief (Plain English)</h2>
             <p className="text-xs text-ink leading-relaxed max-w-[78ch]">
-              WAKESAR tests whether atmospheric stability can invert a wind turbine wake&apos;s satellite radar signature — from a dark deficit under neutral/unstable mixing to a bright speed-up stripe under stable stratification — and quantifies which physical model parameters can actually be recovered from backscatter alone.
+              Off Shore tests whether atmospheric stability can invert a wind turbine wake&apos;s satellite radar signature — from a dark deficit under neutral/unstable mixing to a bright speed-up stripe under stable stratification — and quantifies which physical model parameters can actually be recovered from backscatter alone.
             </p>
             <p className="text-[11px] text-ink-muted bg-surface-2 px-3 py-2 rounded-[4px] border border-line">
               {ARM_DISCLAIMER}

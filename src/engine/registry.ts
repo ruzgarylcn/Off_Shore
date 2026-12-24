@@ -928,7 +928,7 @@ export function getFeatureById(id: string): FeatureSpec | undefined {
 /** Generate canonical Python `src/wakesar/registry.py` from FEATURE_REGISTRY (N-2 single source). */
 export function generateRegistryPy(): string {
   const pyJson = JSON.stringify(FEATURE_REGISTRY, null, 2);
-  return `"""Single-source WAKESAR feature registry (generated from src/engine/registry.ts).
+  return `"""Single-source Off Shore feature registry (generated from src/engine/registry.ts).
 
 Do NOT edit by hand — build-time check asserts exact parity for id, tier, status,
 executable_in, accept_tests_present, needs_algorithm, needs_realdata, accept_test_ids.

@@ -371,7 +371,7 @@ export function buildMvpBundle(
   summary.figuresMeta = figures.map(({ id, title, caption }) => ({ id, title, caption }));
 
   const reportMd = [
-    `# WAKESAR MVP Run Report — \`${descriptor.id}\``,
+    `# Off Shore MVP Run Report — \`${descriptor.id}\``,
     '',
     `> ${SYNTHETIC_BANNER}`,
     `> ${ARM_DISCLAIMER}`,
@@ -511,7 +511,7 @@ export function buildIdentBundle(
   ].join('\n');
 
   const reportMd = [
-    `# WAKESAR Identifiability Report — \`${descriptor.id}\``,
+    `# Off Shore Identifiability Report — \`${descriptor.id}\``,
     '',
     `> ${SYNTHETIC_BANNER}`,
     `> ${ARM_DISCLAIMER}`,

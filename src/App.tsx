@@ -438,7 +438,7 @@ export function App() {
         <div className="max-w-[1400px] mx-auto px-5 h-14 flex items-center justify-between gap-6 overflow-x-auto">
           <div className="flex items-center gap-8 min-w-0 shrink-0">
             <span className="font-mono text-[15px] font-semibold tracking-tight text-ink whitespace-nowrap">
-              wakesar
+              Off Shore
             </span>
             <nav className="flex items-center gap-5" aria-label="Primary workbench tabs">
               {TABS.map((tab) => {

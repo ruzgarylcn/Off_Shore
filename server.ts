@@ -720,7 +720,7 @@ async function createApp() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`WAKESAR server listening on http://localhost:${PORT} (node · toy operator)`);
+    console.log(`Off Shore server listening on http://localhost:${PORT} (node · toy operator)`);
   });
 }
 

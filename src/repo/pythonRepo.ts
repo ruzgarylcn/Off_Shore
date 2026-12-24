@@ -244,7 +244,7 @@ export function buildPythonRepoFiles(): RepoFileEntry[] {
     2
   );
 
-  const readmeMd = `# WAKESAR Research Repository
+  const readmeMd = `# Off Shore Research Repository
 
 > Synthetic self-consistency test - toy operator - not a measurement of the atmosphere
 
@@ -278,7 +278,7 @@ See \`STATUS.md\` for exact test-to-tier mapping and \`data_cards/\` for dataset
     ...COMPRESSED_12WK_DROP_LIST.map((d) => `| ${d.id} | ${d.removed_claim} |`),
   ].join('\n');
 
-  const statusMd = `# WAKESAR Repository Status Manifest
+  const statusMd = `# Off Shore Repository Status Manifest
 
 Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`).
 
@@ -414,8 +414,8 @@ WAKESAR_OUT_DIR=out
     {
       path: 'src/wakesar/__init__.py',
       tier: 'Tier 1',
-      summary: 'WAKESAR Tier 1 package marker (pure stdlib).',
-      content: '"""WAKESAR Tier 1 synthetic toy-operator research package (pure stdlib)."""\n',
+      summary: 'Off Shore Tier 1 package marker (pure stdlib).',
+      content: '"""Off Shore Tier 1 synthetic toy-operator research package (pure stdlib)."""\n',
     },
     {
       path: 'src/wakesar/registry.py',
@@ -426,8 +426,8 @@ WAKESAR_OUT_DIR=out
     {
       path: 'src/wakesar/schemas/contracts.py',
       tier: 'Tier 1',
-      summary: 'Pure-stdlib schema contract validators for all 14 WAKESAR data objects (C3).',
-      content: `"""Canonical WAKESAR Tier 1 schema contracts (C3, pure stdlib)."""
+      summary: 'Pure-stdlib schema contract validators for all 14 Off Shore data objects (C3).',
+      content: `"""Canonical Off Shore Tier 1 schema contracts (C3, pure stdlib)."""
 from __future__ import annotations
 
 CONTRACT_REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
@@ -464,7 +464,7 @@ def validate_contract(kind: str, payload: dict) -> tuple[bool, list[str]]:
       path: 'src/wakesar/dag.py',
       tier: 'Tier 1',
       summary: 'Split needs_algorithm / needs_realdata DAG guard (C4).',
-      content: `"""DAG dependency guard for WAKESAR features (C4, pure stdlib).
+      content: `"""DAG dependency guard for Off Shore features (C4, pure stdlib).
 
 Refuses ONLY on unmet needs_algorithm. Unmet needs_realdata yields a structured
 mode="synthetic-fixtures-only" flag instead of a refusal.
@@ -1232,7 +1232,7 @@ def load_arm_b_dataset(*args, **kwargs):
       path: 'src/wakesar/__main__.py',
       tier: 'Tier 1',
       summary: 'Unified CLI entrypoint: python -m wakesar run <feature_id|gate-check|arm-a|arm-b|loads|report> (C5).',
-      content: `"""Unified WAKESAR CLI (C5, pure stdlib)."""
+      content: `"""Unified Off Shore CLI (C5, pure stdlib)."""
 from __future__ import annotations
 import argparse
 import json
@@ -1251,7 +1251,7 @@ def _print_json(obj: dict) -> None:
     print(json.dumps(obj, indent=2, allow_nan=False))
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="wakesar", description="WAKESAR Tier 1 pure-stdlib CLI")
+    parser = argparse.ArgumentParser(prog="wakesar", description="Off Shore Tier 1 pure-stdlib CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
     run_p = sub.add_parser("run", help="Run a feature or named pipeline stage")
     run_p.add_argument("target", help="Feature ID (e.g. F01, F04, F05, F06, F07, F08, F11, F30) or stage (gate-check, arm-a, arm-b, loads, report)")
@@ -1390,7 +1390,7 @@ if __name__ == "__main__":
       path: 'src/wakesar/operator/toy.py',
       tier: 'Tier 1',
       summary: 'Complete offline toy operator, exact mulberry32 32-bit port, and toy log-law.',
-      content: `"""WAKESAR Tier 1 toy forward operator (NOT CMOD5.N, NOT FLORIS)."""
+      content: `"""Off Shore Tier 1 toy forward operator (NOT CMOD5.N, NOT FLORIS)."""
 from __future__ import annotations
 import math
 
@@ -1431,7 +1431,7 @@ def eval_worked_delta_sigma0(coupling: float, c_tke: float, u_inf: float = 9.0, 
       path: 'src/wakesar/schemas/models.py',
       tier: 'Tier 1',
       summary: 'Canonical two-axis slugs and strict validation helpers.',
-      content: `"""Canonical WAKESAR Tier 1 schema validation."""
+      content: `"""Canonical Off Shore Tier 1 schema validation."""
 from __future__ import annotations
 
 VALID_EXECUTION = {"browser", "node", "python"}
@@ -1555,7 +1555,7 @@ def serialize_diagnostics_json(sigma_ratio: float, kappa_display: str) -> str:
       content: `"""Tier 1 FastAPI server exposing Part 10 /api/health."""
 from fastapi import FastAPI
 
-app = FastAPI(title="WAKESAR Tier 1 API")
+app = FastAPI(title="Off Shore Tier 1 API")
 
 @app.get("/api/health")
 def health():
@@ -1576,7 +1576,7 @@ def health():
       path: 'scripts/check_env.py',
       tier: 'Tier 1',
       summary: 'F31 environment probe: pass/fail table for Python stdlib, optional packages, binaries, disk, and env var names (never values).',
-      content: `"""F31 — Environment probe for WAKESAR Tier 1 (pure stdlib; zero third-party imports)."""
+      content: `"""F31 — Environment probe for Off Shore Tier 1 (pure stdlib; zero third-party imports)."""
 import importlib, importlib.util, sys
 import os
 import shutil
@@ -1723,7 +1723,7 @@ def main() -> None:
     (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
 
     lines = [
-        f"# WAKESAR Tier 1 MVP Report — \`{run_id}\`",
+        f"# Off Shore Tier 1 MVP Report — \`{run_id}\`",
         "",
         f"> {SYNTHETIC_BANNER}",
         f"> {ARM_DISCLAIMER}",
@@ -1784,7 +1784,7 @@ if __name__ == "__main__":
       path: 'tests/test_tier1.py',
       tier: 'Tier 1',
       summary: 'Executable pure-stdlib Tier 1 test suite (zero third-party imports; runnable via python3 -S or pytest).',
-      content: `"""WAKESAR Tier 1 offline test suite (pure stdlib — zero third-party imports)."""
+      content: `"""Off Shore Tier 1 offline test suite (pure stdlib — zero third-party imports)."""
 import json
 import math
 import os
@@ -2252,7 +2252,7 @@ def compute_real_del(*args, **kwargs):
       path: 'tests/test_tier2_skeleton.py',
       tier: 'Tier 2',
       summary: 'Skeleton tests T1b and T7–T11 (expected to raise NotImplementedError).',
-      content: `"""WAKESAR Tier 2 skeleton tests (T1b, T7–T11) — expected to fail until Tier 2 is wired."""
+      content: `"""Off Shore Tier 2 skeleton tests (T1b, T7–T11) — expected to fail until Tier 2 is wired."""
 import pytest
 from wakesar.cmod.cmod5n import cmod5n_forward
 from wakesar.ingest.cdse_era5 import fetch_arm_a_tiles

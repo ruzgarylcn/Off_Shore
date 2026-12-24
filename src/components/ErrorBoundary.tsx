@@ -22,7 +22,7 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error) {
-    console.error('WAKESAR UI error:', error);
+    console.error('Off Shore UI error:', error);
   }
 
   render() {
@@ -31,7 +31,7 @@ export class ErrorBoundary extends React.Component<
         <div className="min-h-screen bg-paper text-ink flex items-center justify-center p-6">
           <div className="max-w-lg w-full border border-line rounded-[6px] bg-surface p-6 space-y-3">
             <h1 className="text-base font-semibold text-ink">
-              WAKESAR Workbench could not render
+              Off Shore Workbench could not render
             </h1>
             <p className="text-sm text-ink-muted leading-relaxed">
               An unexpected error prevented the interface from loading. You can reset local cached state and reload.
