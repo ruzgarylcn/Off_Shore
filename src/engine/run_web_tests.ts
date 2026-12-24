@@ -2,7 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { CANONICAL_CONFIG, configToYaml, parseAndValidateConfig } from './constants.ts';
+import { FEATURE_REGISTRY, TOTAL_EFFORT_DAYS, assertRegistriesIdentical, generateRegistryPy } from './registry.ts';
 import { runWebScientificTests, type TestCaseResult } from './tests.ts';
+import { buildPythonRepoFiles } from '../repo/pythonRepo.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,6 +37,28 @@ try {
     title: 'configs/default.yaml parses and equals configToYaml(CANONICAL_CONFIG)',
     pass: false,
     detail: `Failed to read ${DEFAULT_YAML_PATH}: ${err instanceof Error ? err.message : String(err)}`,
+  });
+}
+
+// Single-source registry & embedded Python repo self-check (N-2 / F34)
+try {
+  const regPy = generateRegistryPy();
+  assertRegistriesIdentical(regPy);
+  const files = buildPythonRepoFiles();
+  results.push({
+    id: 'REG-SYNC',
+    scope: 'Web (TS)',
+    title: 'TS/Python registry parity & STATUS.md self-check',
+    pass: true,
+    detail: `${FEATURE_REGISTRY.length} features (${TOTAL_EFFORT_DAYS} days), ${files.length} repo files verified`,
+  });
+} catch (err) {
+  results.push({
+    id: 'REG-SYNC',
+    scope: 'Web (TS)',
+    title: 'TS/Python registry parity & STATUS.md self-check',
+    pass: false,
+    detail: err instanceof Error ? err.message : String(err),
   });
 }
 

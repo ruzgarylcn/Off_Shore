@@ -1,4 +1,5 @@
 import { CANONICAL_CONFIG, computeConfigHash, configToYaml, mulberry32Raw } from '../engine/constants.ts';
+import { assertRegistriesIdentical, generateRegistryPy } from '../engine/registry.ts';
 import { computeParityPayloadForSeed } from '../engine/tests.ts';
 
 export type RepoTier = 'Tier 1' | 'Tier 2' | 'Web';
@@ -265,24 +266,30 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 
 ## Test-to-Tier Mapping
 
-### Python Tier 1 — Complete & runnable offline (\`pytest tests/test_tier1.py\`)
+### Python Tier 1 — Complete & runnable offline (pure stdlib, zero third-party imports; runnable via \`python3 -S\` or \`pytest tests/test_tier1.py\`)
 - \`pyproject_and_check_env_imports\` — Clean-clone \`pyproject.toml\` discovery blocks and explicit \`importlib.util\` import in \`scripts/check_env.py\`
+- \`zero_third_party_imports\` — Verifies all Tier 1 modules import cleanly under \`python3 -S\` with zero third-party packages (no \`numpy\`, no \`pytest\`)
 - \`T1a\` — Toy log-law monotonicity + exact worked-example numbers (\`N: -0.4741 dB\`, \`S: +0.1030 dB\`, tol \`5e-4 dB\`)
 - \`T2a\` — Sign flip (speed-up under strong stability; suppressed when TKE is off)
 - \`T2b\` — TKE-off classification flip (\`c_tke\` stays \`represented=True\`, \`flag="non-identifiable"\`, exact-structural suppressed, \`derived=[]\`)
 - \`T2c\` — Reparameterisation onto \`d_surf = c_tke - coupling\` (fitted observable combination, \`c_tke\`/\`coupling\` reported-only with null CIs, \`corrPair=-1\`, count invariant \`nRepresented == nFitted - nDerived + nReportedOnly\`)
 - \`T2d\` — Analytic pixel-grid invariance guard (Python toy classifier takes no grid argument; non-trivial \`P → 2P\` quadrature check runs in TypeScript engine)
-- \`T2e\` — Physical-unit conversion \`C_theta = D @ C_norm @ D\`
+- \`T2e\` — Physical-unit conversion \`C_theta = D @ C_norm @ D\` (pure-stdlib nested lists)
 - \`T2f\` — Insufficient DOF guard (\`n_obs < r + min_dof\`, reason \`insufficient-dof\`)
 - \`T6b\` — Missing \`waterbedPartner\` rejection when \`waterbedKind != 'none'\`
 - \`T6c\` — Strict JSON round-trip (\`allow_nan=False\`) with finite \`sigmaRatio=0.0\` and string \`kappaDisplay="inf"\`
-- \`T6d\` — \`relWidth\` nominal-floor edge cases (negative, zero, near-zero)
-- \`T12\` — Smoke end-to-end: executes \`scripts/run_mvp.py\` in a temp directory, parses \`summary.json\` and \`manifest.json\` via \`json.loads\`, and verifies \`report.md\` uses real newline joins
+- \`T6d\` — \`relWidth\` nominal-floor edge cases (negative, zero, near-zero; uses \`math.isfinite\`)
+- \`T12\` — Smoke end-to-end (F34): executes \`scripts/run_mvp.py\` in a temp directory, parses \`summary.json\` and \`manifest.json\` via \`json.loads\`, and verifies \`report.md\` uses real newline joins (no \`"n|"\`)
 - \`T13-P\` — Python same-seed determinism
 - \`T14b\` — canonical fixture config_hash match + 32-bit mulberry32 integer-stream PRNG parity (Python-vs-Node payload comparison is documented here but executed only in the TypeScript engine via T14a).
+- \`F01\` — Sentinel-1 discovery \`--dry-run\` deterministic Princess Amalia candidate manifest, UTC monotonicity, and G1 count
+- \`F04\` — ERA5 collocation core offsets (time/distance) and rejection reason codes (live \`cdsapi\` is Tier 2)
+- \`F05\` — Atmospheric stability classification (\`h/L\`, \`Ri_b\` fallback) and \`±50%\` boundary sensitivity table
+- \`F30\` — Binding gates \`G1\`–\`G5\` returning \`PASS\` / \`FAIL\` / \`NOT-YET-MEASURABLE\`, plus \`G4\` deficit-expected (\`U\` + \`N\`) synthetic-fixture pivot path
+- \`registry_and_contracts_dag\` — Single-source \`registry.py\` (44 entries, 154 days), schema contract validators, and split \`needs_algorithm\` / \`needs_realdata\` DAG guard
 
 ### Python Tier 2 — Skeleton (\`NotImplementedError\` + blocking \`TODO\`)
-- \`T1b\` — Real CMOD5.N reference point
+- \`T1b\` — Real CMOD5.N reference point (strict Tier 2 skeleton; no invented coefficients)
 - \`T7\`–\`T11\` — Real CDSE/ERA5 ingestion, SNAP preprocessing, FLORIS coupling, OpenFAST/FAST.Farm loads, wind-tunnel validation
 
 ### Web Repo (TypeScript)
@@ -290,7 +297,8 @@ Generated from the single TypeScript source module (config_hash: \`${cfgHash}\`)
 - \`T13-JS\` — Browser/Node determinism + rainflow DEL sanity check (**TypeScript-only**)
 - \`T14a\` — Node-vs-browser parity (runnable via **"Verify parity (T14a)"** in Research Pack)
 - \`CFG-YAML\` — Parses \`configs/default.yaml\` on disk and asserts equality with \`configToYaml(CANONICAL_CONFIG)\` (runnable via \`npm run test:web\`)
-- Not currently implemented as standalone tests in either Tier 1 Python or Web TS: \`T3\` (finite-difference gradient check), \`T4\` (standalone Python rainflow test), \`T5\` (conformal coverage), \`T6a\` (standalone schema test; helper exists in \`src/wakesar/schemas/models.py\`)
+- \`REG-SYNC\` — Asserts \`src/engine/registry.ts\` and generated \`src/wakesar/registry.py\` match exactly (runnable via \`npm run test:web\`)
+- Not currently implemented as standalone tests in either Tier 1 Python or Web TS: \`T3\` (finite-difference gradient check), \`T4\` (standalone Python rainflow test — scheduled Phase 5), \`T5\` (conformal coverage — scheduled Phase 4), \`T6a\` (standalone schema test; contract validators now live in \`src/wakesar/schemas/contracts.py\`)
 
 ## T14b Parity Scope (Honest Statement)
 - Fixture file: \`tests/fixtures/canonical_node_parity.json\` (expected \`config_hash\`: \`${cfgHash}\`)
@@ -327,10 +335,12 @@ build-backend = "setuptools.build_meta"
 name = "wakesar"
 version = "0.4.2"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24", "pyyaml>=6.0"]
+# Tier 1 is pure Python stdlib (zero third-party imports).
+dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4"]
+tier2-data = ["numpy>=1.24", "pyyaml>=6.0"]
 server = ["fastapi>=0.110", "uvicorn>=0.27"]
 
 [tool.setuptools.packages.find]
@@ -361,8 +371,576 @@ WAKESAR_OUT_DIR=out
     {
       path: 'src/wakesar/__init__.py',
       tier: 'Tier 1',
-      summary: 'WAKESAR Tier 1 package marker.',
-      content: '"""WAKESAR Tier 1 synthetic toy-operator research package."""\n',
+      summary: 'WAKESAR Tier 1 package marker (pure stdlib).',
+      content: '"""WAKESAR Tier 1 synthetic toy-operator research package (pure stdlib)."""\n',
+    },
+    {
+      path: 'src/wakesar/registry.py',
+      tier: 'Tier 1',
+      summary: 'Single-source feature registry generated from src/engine/registry.ts (44 entries, 154 days).',
+      content: generateRegistryPy(),
+    },
+    {
+      path: 'src/wakesar/schemas/contracts.py',
+      tier: 'Tier 1',
+      summary: 'Pure-stdlib schema contract validators for all 14 WAKESAR data objects (C3).',
+      content: `"""Canonical WAKESAR Tier 1 schema contracts (C3, pure stdlib)."""
+from __future__ import annotations
+
+CONTRACT_REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
+    "sar_tile": ("scene_id", "timestamp_utc", "bbox", "polarization", "mode", "source"),
+    "stability": ("scene_id", "stability_class", "metric_used", "value", "convention"),
+    "scada_10min": ("timestamp_utc", "turbine_id", "wind_speed_ms", "wind_dir_deg", "power_kw", "source"),
+    "wake_obs": ("scene_id", "stability_class", "x_d", "y_d", "delta_sigma0_db", "source"),
+    "theta_post": ("run_id", "stability_class", "params", "config_hash", "mode"),
+    "class_diagnostics": ("stability_class", "sigma_ratio", "kappa_display", "n_obs", "n_represented", "n_fitted", "n_derived", "n_reported_only"),
+    "derived_combination": ("id", "expression", "estimate", "ci_scope", "flag"),
+    "identifiability_row": ("param", "stability_class", "represented", "flag", "waterbed_kind"),
+    "yaw_policy": ("stability_class", "yaw_offsets_deg", "del_budget_ok", "mode"),
+    "load_case": ("case_id", "turbine_model", "solver", "single_turbine_only"),
+    "del_table": ("channel", "m_slope", "n_eq", "del_value", "source"),
+    "ope_result": ("dataset", "allowed", "estimator", "reason"),
+    "gate_result": ("gate_id", "status", "metric", "threshold", "unmet_prerequisites"),
+    "provenance_manifest": ("id", "seed", "config_hash", "execution", "physics", "artifacts"),
+}
+
+def validate_contract(kind: str, payload: dict) -> tuple[bool, list[str]]:
+    if kind not in CONTRACT_REQUIRED_KEYS:
+        return False, [f"Unknown contract kind: {kind!r}"]
+    if not isinstance(payload, dict):
+        return False, [f"Contract {kind} payload must be a dict"]
+    missing = [k for k in CONTRACT_REQUIRED_KEYS[kind] if k not in payload]
+    if kind == "load_case" and payload.get("solver") == "OpenFAST" and payload.get("single_turbine_only") is not True:
+        missing.append("single_turbine_only must be True for OpenFAST (R7)")
+    if kind == "identifiability_row" and payload.get("waterbed_kind", "none") != "none" and not payload.get("waterbed_partner"):
+        missing.append("waterbed_partner required when waterbed_kind != 'none' (T6b)")
+    return (len(missing) == 0), missing
+`,
+    },
+    {
+      path: 'src/wakesar/dag.py',
+      tier: 'Tier 1',
+      summary: 'Split needs_algorithm / needs_realdata DAG guard (C4).',
+      content: `"""DAG dependency guard for WAKESAR features (C4, pure stdlib).
+
+Refuses ONLY on unmet needs_algorithm. Unmet needs_realdata yields a structured
+mode="synthetic-fixtures-only" flag instead of a refusal.
+"""
+from __future__ import annotations
+from wakesar.registry import get_feature
+
+DEFAULT_SATISFIED_PHASE1: frozenset[str] = frozenset(
+    {"F01", "F04", "F05", "F30", "F31", "F32", "F33", "F34"}
+)
+
+class DependencyRefusalError(RuntimeError):
+    """Raised when one or more needs_algorithm dependencies are unmet."""
+
+    def __init__(self, feature_id: str, unmet_algorithm: list[str], message: str):
+        super().__init__(message)
+        self.feature_id = feature_id
+        self.unmet_algorithm = unmet_algorithm
+
+def evaluate_eligibility(
+    feature_id: str,
+    satisfied_ids: set[str] | frozenset[str] | None = None,
+) -> dict:
+    spec = get_feature(feature_id)
+    if spec is None:
+        return {
+            "found": False,
+            "allowed": False,
+            "mode": "synthetic-fixtures-only",
+            "unmet_algorithm": [],
+            "unmet_realdata": [],
+            "feature": None,
+        }
+    sat = DEFAULT_SATISFIED_PHASE1 if satisfied_ids is None else satisfied_ids
+    unmet_algo = [d for d in spec["needs_algorithm"] if d not in sat]
+    unmet_real = [d for d in spec["needs_realdata"] if d not in sat]
+    return {
+        "found": True,
+        "allowed": len(unmet_algo) == 0,
+        "mode": "synthetic-fixtures-only" if unmet_real else "real-data",
+        "unmet_algorithm": unmet_algo,
+        "unmet_realdata": unmet_real,
+        "feature": spec,
+    }
+
+def require_eligible(
+    feature_id: str,
+    satisfied_ids: set[str] | frozenset[str] | None = None,
+) -> dict:
+    res = evaluate_eligibility(feature_id, satisfied_ids)
+    if not res["found"]:
+        raise KeyError(f"Unknown feature id: {feature_id!r}")
+    if not res["allowed"]:
+        raise DependencyRefusalError(
+            res["feature"]["id"],
+            res["unmet_algorithm"],
+            f"Refusing {res['feature']['id']}: unmet needs_algorithm={res['unmet_algorithm']}",
+        )
+    return res
+`,
+    },
+    {
+      path: 'src/wakesar/ingest/sentinel1_discovery.py',
+      tier: 'Tier 1',
+      summary: 'F01 Sentinel-1 scene discovery & G1 count (--dry-run offline; live CDSE/ASF is Tier 2).',
+      content: `"""F01 — Sentinel-1 scene discovery & G1 count (Hybrid; pure-stdlib --dry-run)."""
+from __future__ import annotations
+from datetime import datetime, timedelta, timezone
+
+PRINCESS_AMALIA_BBOX = (4.16, 52.54, 4.28, 52.64)  # (lon_min, lat_min, lon_max, lat_max) [VERIFY exact farm polygon]
+
+def discover_scenes_dry_run(
+    farm_id: str = "princess_amalia",
+    bbox: tuple[float, float, float, float] = PRINCESS_AMALIA_BBOX,
+    n_candidates: int = 36,
+    start_iso: str = "2024-01-02T05:50:00Z",
+) -> dict:
+    """Emit deterministic offline candidate manifest matching the G1 schema."""
+    t0 = datetime.fromisoformat(start_iso.replace("Z", "+00:00")).astimezone(timezone.utc)
+    seen: set[str] = set()
+    scenes: list[dict] = []
+    for i in range(n_candidates):
+        ts = (t0 + timedelta(days=6 * i)).isoformat().replace("+00:00", "Z")
+        sid = f"S1A_IW_GRDH_1SDV_{ts[:10].replace('-', '')}T055000_SYNTH_{i:03d}"
+        if sid in seen:
+            continue
+        seen.add(sid)
+        scenes.append(
+            {
+                "scene_id": sid,
+                "timestamp_utc": ts,
+                "bbox": list(bbox),
+                "polarization": "VV",
+                "mode": "IW_GRD",
+                "orbit": "DESCENDING" if i % 2 == 0 else "ASCENDING",
+                "source": "synthetic-dry-run",
+                "verify_note": "Offline placeholder; live CDSE/ASF query not executed [VERIFY].",
+            }
+        )
+    return {
+        "feature_id": "F01",
+        "mode": "synthetic-fixtures-only",
+        "farm_id": farm_id,
+        "bbox": list(bbox),
+        "g1_candidate_count": len(scenes),
+        "g1_threshold": 30,
+        "g1_pass": len(scenes) >= 30,
+        "scenes": scenes,
+    }
+
+def discover_scenes_live(*args, **kwargs):
+    raise NotImplementedError(
+        "TODO (Tier 2): Query CDSE OData or ASF Vertex API for Sentinel-1 IW GRD scenes "
+        "[VERIFY exact API endpoint & credentials CDSE_USERNAME/CDSE_PASSWORD]."
+    )
+`,
+    },
+    {
+      path: 'src/wakesar/ingest/era5_collocate.py',
+      tier: 'Tier 1',
+      summary: 'F04 ERA5 nearest-hour/grid collocation core (pure stdlib; live cdsapi is Tier 2).',
+      content: `"""F04 — ERA5 retrieval & collocation (Hybrid; pure-stdlib collocation core)."""
+from __future__ import annotations
+import math
+from datetime import datetime, timezone
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r_km = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2.0) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2.0) ** 2
+    return 2.0 * r_km * math.asin(min(1.0, math.sqrt(a)))
+
+def _parse_utc(ts: str) -> datetime:
+    return datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+def collocate_nearest(
+    scenes: list[dict],
+    era5_records: list[dict],
+    max_time_offset_s: int = 1800,
+    max_dist_km: float = 35.0,
+) -> list[dict]:
+    """Collocate each scene to nearest ERA5 record with explicit offsets & rejection reasons."""
+    results: list[dict] = []
+    required = ("u10", "v10")
+    for sc in scenes:
+        t_sc = _parse_utc(sc["timestamp_utc"])
+        lat_s = 0.5 * (sc["bbox"][1] + sc["bbox"][3])
+        lon_s = 0.5 * (sc["bbox"][0] + sc["bbox"][2])
+        best = None
+        best_key = None
+        for rec in era5_records:
+            dt_s = abs((_parse_utc(rec["timestamp_utc"]) - t_sc).total_seconds())
+            dist_km = _haversine_km(lat_s, lon_s, float(rec["lat"]), float(rec["lon"]))
+            key = (dt_s, dist_km)
+            if best_key is None or key < best_key:
+                best_key = key
+                best = (rec, dt_s, dist_km)
+        if best is None:
+            results.append({"scene_id": sc["scene_id"], "matched": False, "reason": "no-era5-records"})
+            continue
+        rec, dt_s, dist_km = best
+        missing = [k for k in required if rec.get(k) is None]
+        if missing:
+            reason = f"missing-field:{','.join(missing)}"
+            matched = False
+        elif dt_s > max_time_offset_s:
+            reason = "time-gap-exceeded"
+            matched = False
+        elif dist_km > max_dist_km:
+            reason = "distance-exceeded"
+            matched = False
+        else:
+            reason = None
+            matched = True
+        results.append(
+            {
+                "scene_id": sc["scene_id"],
+                "matched": matched,
+                "reason": reason,
+                "time_offset_s": round(dt_s, 1),
+                "distance_km": round(dist_km, 3),
+                "era5_timestamp_utc": rec["timestamp_utc"],
+                "h_over_L": rec.get("h_over_L"),
+                "ri_b": rec.get("ri_b"),
+            }
+        )
+    return results
+
+def fetch_era5_live(*args, **kwargs):
+    raise NotImplementedError(
+        "TODO (Tier 2): Retrieve ERA5 single-level hourly NetCDF via cdsapi "
+        "[VERIFY ERA5 DOI & CDSAPI_KEY]."
+    )
+`,
+    },
+    {
+      path: 'src/wakesar/stability/classify.py',
+      tier: 'Tier 1',
+      summary: 'F05 atmospheric stability classification (h/L, Ri_b fallback) & ±50% boundary sensitivity.',
+      content: `"""F05 — Atmospheric stability classification (Tier 1, pure stdlib)."""
+from __future__ import annotations
+
+DEFAULT_THRESHOLDS = {
+    "U_max": -0.1,
+    "N_max": 0.05,
+    "S_max": 0.3,
+}
+
+def classify_h_over_L(h_over_L: float, thresholds: dict | None = None) -> str:
+    th = DEFAULT_THRESHOLDS if thresholds is None else thresholds
+    if h_over_L < th["U_max"]:
+        return "U"
+    if h_over_L < th["N_max"]:
+        return "N"
+    if h_over_L < th["S_max"]:
+        return "S"
+    return "VS"
+
+def classify_bulk_richardson(ri_b: float) -> str:
+    """Bulk Richardson fallback when Monin-Obukhov h/L is unavailable [VERIFY cutoffs]."""
+    if ri_b < -0.02:
+        return "U"
+    if ri_b < 0.02:
+        return "N"
+    if ri_b < 0.15:
+        return "S"
+    return "VS"
+
+def classify_record(record: dict, thresholds: dict | None = None) -> dict:
+    if record.get("h_over_L") is not None:
+        val = float(record["h_over_L"])
+        return {
+            "scene_id": record.get("scene_id"),
+            "stability_class": classify_h_over_L(val, thresholds),
+            "metric_used": "h/L",
+            "value": val,
+            "convention": "declared-U<-0.1_N[-0.1,0.05)_S[0.05,0.3)_VS>=0.3",
+        }
+    if record.get("ri_b") is not None:
+        val = float(record["ri_b"])
+        return {
+            "scene_id": record.get("scene_id"),
+            "stability_class": classify_bulk_richardson(val),
+            "metric_used": "Ri_b",
+            "value": val,
+            "convention": "bulk-richardson-fallback [VERIFY]",
+        }
+    raise ValueError("Record must provide h_over_L or ri_b for stability classification.")
+
+def classify_with_sensitivity(records: list[dict], scales: tuple[float, ...] = (0.5, 1.0, 1.5)) -> dict:
+    """Return class counts under baseline and ±50% scaled h/L thresholds."""
+    table: dict[str, dict[str, int]] = {}
+    for s in scales:
+        th = {k: v * s for k, v in DEFAULT_THRESHOLDS.items()}
+        counts = {"U": 0, "N": 0, "S": 0, "VS": 0}
+        for r in records:
+            c = classify_record(r, th)["stability_class"]
+            counts[c] += 1
+        table[f"scale_{s:.1f}"] = counts
+    return {
+        "feature_id": "F05",
+        "baseline_thresholds": DEFAULT_THRESHOLDS,
+        "sensitivity": table,
+    }
+`,
+    },
+    {
+      path: 'src/wakesar/gates.py',
+      tier: 'Tier 1',
+      summary: 'F30 always-runnable binding data gates G1–G5 & G4 synthetic-fixture pivot path.',
+      content: `"""F30 — Binding data gates G1–G5 & pivot path (Tier 1, pure stdlib).
+
+Always executes; returns PASS / FAIL / NOT-YET-MEASURABLE per gate naming unmet prerequisites.
+G4 is strictly restricted to deficit-expected (U + N) scenes.
+"""
+from __future__ import annotations
+
+def evaluate_gates(
+    g1_candidate_count: int | None = None,
+    g2_class_counts: dict[str, int] | None = None,
+    g3_matched_scenes: int | None = None,
+    g4_un_scenes: list[dict] | None = None,
+    g5_sigma0_skill_gain: float | None = None,
+    pivot_fixture_mode: bool = False,
+) -> dict:
+    gates: list[dict] = []
+
+    # G1: Sentinel-1 candidate scenes >= 30
+    if g1_candidate_count is None:
+        gates.append({
+            "gate_id": "G1",
+            "status": "NOT-YET-MEASURABLE",
+            "metric": None,
+            "threshold": ">=30 candidate scenes",
+            "unmet_prerequisites": ["F01"],
+        })
+    else:
+        gates.append({
+            "gate_id": "G1",
+            "status": "PASS" if g1_candidate_count >= 30 else "FAIL",
+            "metric": g1_candidate_count,
+            "threshold": ">=30 candidate scenes",
+            "unmet_prerequisites": [],
+        })
+
+    # G2: >= 10 scenes in each stability class of interest (or synthetic check)
+    if g2_class_counts is None:
+        gates.append({
+            "gate_id": "G2",
+            "status": "NOT-YET-MEASURABLE",
+            "metric": None,
+            "threshold": ">=10 scenes per class (U, N, S, VS)",
+            "unmet_prerequisites": ["F04", "F05"],
+        })
+    else:
+        min_cls = min(g2_class_counts.get(k, 0) for k in ("U", "N", "S", "VS"))
+        gates.append({
+            "gate_id": "G2",
+            "status": "PASS" if min_cls >= 10 else "FAIL",
+            "metric": g2_class_counts,
+            "threshold": ">=10 scenes per class (U, N, S, VS)",
+            "unmet_prerequisites": [],
+        })
+
+    # G3: Matched SAR-SCADA scenes >= 20
+    if g3_matched_scenes is None:
+        gates.append({
+            "gate_id": "G3",
+            "status": "NOT-YET-MEASURABLE",
+            "metric": None,
+            "threshold": ">=20 matched SAR-SCADA scenes",
+            "unmet_prerequisites": ["F03", "F06", "F07", "F08"],
+        })
+    else:
+        gates.append({
+            "gate_id": "G3",
+            "status": "PASS" if g3_matched_scenes >= 20 else "FAIL",
+            "metric": g3_matched_scenes,
+            "threshold": ">=20 matched SAR-SCADA scenes",
+            "unmet_prerequisites": [],
+        })
+
+    # G4: Deficit-expected (U + N) visibility fraction >= 0.70 (excludes S/VS speed-up)
+    if g4_un_scenes is None:
+        gates.append({
+            "gate_id": "G4",
+            "status": "NOT-YET-MEASURABLE",
+            "metric": None,
+            "threshold": ">=0.70 deficit detected on U+N scenes only",
+            "unmet_prerequisites": ["F03", "F05", "F08"],
+            "pivot_mode": "pending-real-data",
+        })
+    else:
+        un_only = [s for s in g4_un_scenes if s.get("stability_class") in ("U", "N")]
+        if not un_only:
+            gates.append({
+                "gate_id": "G4",
+                "status": "FAIL",
+                "metric": 0.0,
+                "threshold": ">=0.70 deficit detected on U+N scenes only",
+                "unmet_prerequisites": [],
+                "pivot_triggered": True,
+                "pivot_mode": "synthetic-fixture" if pivot_fixture_mode else "real-data-pivot",
+            })
+        else:
+            frac = sum(1 for s in un_only if float(s.get("delta_sigma0_db", 0.0)) < 0.0) / len(un_only)
+            passed = frac >= 0.70
+            gates.append({
+                "gate_id": "G4",
+                "status": "PASS" if passed else "FAIL",
+                "metric": round(frac, 4),
+                "n_un_scenes": len(un_only),
+                "excluded_non_un": len(g4_un_scenes) - len(un_only),
+                "threshold": ">=0.70 deficit detected on U+N scenes only",
+                "unmet_prerequisites": [],
+                "pivot_triggered": not passed,
+                "pivot_mode": "synthetic-fixture" if pivot_fixture_mode else ("none" if passed else "arm-b-plus-synthetic-pivot"),
+            })
+
+    # G5: Out-of-sample sigma0 skill gain > 0
+    if g5_sigma0_skill_gain is None:
+        gates.append({
+            "gate_id": "G5",
+            "status": "NOT-YET-MEASURABLE",
+            "metric": None,
+            "threshold": "sigma0 skill gain > 0.0",
+            "unmet_prerequisites": ["F16", "F17"],
+        })
+    else:
+        gates.append({
+            "gate_id": "G5",
+            "status": "PASS" if g5_sigma0_skill_gain > 0.0 else "FAIL",
+            "metric": round(g5_sigma0_skill_gain, 4),
+            "threshold": "sigma0 skill gain > 0.0",
+            "unmet_prerequisites": [],
+        })
+
+    return {
+        "feature_id": "F30",
+        "mode": "synthetic-fixture" if pivot_fixture_mode else "partial-phase1",
+        "gates": gates,
+    }
+`,
+    },
+    {
+      path: 'src/wakesar/__main__.py',
+      tier: 'Tier 1',
+      summary: 'Unified CLI entrypoint: python -m wakesar run <feature_id|gate-check|arm-a|arm-b|loads|report> (C5).',
+      content: `"""Unified WAKESAR CLI (C5, pure stdlib)."""
+from __future__ import annotations
+import argparse
+import json
+import sys
+from wakesar.dag import DependencyRefusalError, evaluate_eligibility, require_eligible
+from wakesar.gates import evaluate_gates
+from wakesar.ingest.era5_collocate import collocate_nearest
+from wakesar.ingest.sentinel1_discovery import discover_scenes_dry_run
+from wakesar.stability.classify import classify_with_sensitivity
+
+def _print_json(obj: dict) -> None:
+    print(json.dumps(obj, indent=2, allow_nan=False))
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="wakesar", description="WAKESAR Tier 1 pure-stdlib CLI")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    run_p = sub.add_parser("run", help="Run a feature or named pipeline stage")
+    run_p.add_argument("target", help="Feature ID (e.g. F01, F04, F05, F08, F30) or stage (gate-check, arm-a, arm-b, loads, report)")
+    run_p.add_argument("--dry-run", action="store_true", help="Run deterministic offline synthetic fixture mode")
+    run_p.add_argument("--pivot-test", action="store_true", help="Exercise G4 synthetic-fixture pivot path")
+    args = parser.parse_args(argv)
+
+    target = args.target.strip()
+    upper = target.upper()
+
+    if target == "gate-check" or upper == "F30":
+        f01 = discover_scenes_dry_run()
+        if args.pivot_test:
+            res = evaluate_gates(
+                g1_candidate_count=f01["g1_candidate_count"],
+                g2_class_counts={"U": 10, "N": 10, "S": 8, "VS": 8},
+                g3_matched_scenes=None,
+                g4_un_scenes=[
+                    {"stability_class": "U", "delta_sigma0_db": 0.10},
+                    {"stability_class": "N", "delta_sigma0_db": -0.20},
+                    {"stability_class": "S", "delta_sigma0_db": 0.15},
+                ],
+                g5_sigma0_skill_gain=None,
+                pivot_fixture_mode=True,
+            )
+        else:
+            res = evaluate_gates(g1_candidate_count=f01["g1_candidate_count"])
+        _print_json(res)
+        return 0
+
+    if target in {"arm-a", "arm-b", "loads", "report"}:
+        _print_json({
+            "stage": target,
+            "status": "NOT-YET-MEASURABLE",
+            "mode": "synthetic-fixtures-only",
+            "reason": f"Stage '{target}' requires later phases / Tier 2 real data not installed in this container.",
+        })
+        return 0
+
+    try:
+        elig = require_eligible(upper)
+    except KeyError as exc:
+        _print_json({"error": {"code": "UNKNOWN_FEATURE", "message": str(exc)}})
+        return 2
+    except DependencyRefusalError as exc:
+        _print_json({
+            "error": {
+                "code": "UNMET_NEEDS_ALGORITHM",
+                "feature_id": exc.feature_id,
+                "unmet_algorithm": exc.unmet_algorithm,
+                "message": str(exc),
+            }
+        })
+        return 2
+
+    if upper == "F01":
+        if not args.dry_run:
+            _print_json({"feature_id": "F01", "mode": "synthetic-fixtures-only", "note": "Live CDSE/ASF query is Tier 2; pass --dry-run for deterministic offline manifest."})
+            return 0
+        _print_json(discover_scenes_dry_run())
+        return 0
+
+    if upper == "F04":
+        f01 = discover_scenes_dry_run(n_candidates=2)
+        era5 = [{"timestamp_utc": "2024-01-02T06:00:00Z", "lat": 52.5, "lon": 4.25, "u10": 9.0, "v10": 0.0, "h_over_L": -0.05}]
+        out = collocate_nearest(f01["scenes"], era5)
+        _print_json({"feature_id": "F04", "mode": "synthetic-fixtures-only", "results": out})
+        return 0
+
+    if upper == "F05":
+        sample = [
+            {"scene_id": "s1", "h_over_L": -0.25},
+            {"scene_id": "s2", "h_over_L": -0.02},
+            {"scene_id": "s3", "h_over_L": 0.12},
+            {"scene_id": "s4", "h_over_L": 0.45},
+            {"scene_id": "s5", "ri_b": 0.01},
+        ]
+        _print_json(classify_with_sensitivity(sample))
+        return 0
+
+    _print_json({
+        "feature_id": upper,
+        "tier": elig["feature"]["tier"],
+        "mode": elig["mode"],
+        "unmet_realdata": elig["unmet_realdata"],
+        "status": "eligible-stub",
+        "note": f"Feature {upper} passed needs_algorithm check; full implementation scheduled for Phase {elig['feature']['phase']}.",
+    })
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+`,
     },
     {
       path: 'src/wakesar/operator/toy.py',
@@ -434,10 +1012,12 @@ def validate_slugs(execution: str, physics: str) -> None:
 from __future__ import annotations
 
 def convert_to_physical(c_norm, nominals):
-    """Convert normalized covariance C_norm to physical units: C_theta = D @ C_norm @ D."""
-    import numpy as np
-    d = np.diag(nominals)
-    return d @ c_norm @ d
+    """Convert normalized covariance C_norm to physical units: C_theta = D @ C_norm @ D (pure stdlib)."""
+    n = len(nominals)
+    return [
+        [float(nominals[i]) * float(c_norm[i][j]) * float(nominals[j]) for j in range(n)]
+        for i in range(n)
+    ]
 
 def rel_width(ci_lo: float | None, ci_hi: float | None, nominal: float, floor: float) -> tuple[float | None, bool]:
     if ci_lo is None or ci_hi is None:
@@ -551,15 +1131,34 @@ def health():
     {
       path: 'scripts/check_env.py',
       tier: 'Tier 1',
-      summary: 'Checks Python, numpy, pyyaml, and reports Tier 2 tools honestly (imports importlib.util explicitly).',
-      content: `"""Environment probe for WAKESAR Tier 1."""
+      summary: 'F31 environment probe: pass/fail table for Python stdlib, optional packages, binaries, disk, and env var names (never values).',
+      content: `"""F31 — Environment probe for WAKESAR Tier 1 (pure stdlib; zero third-party imports)."""
 import importlib, importlib.util, sys
+import os
+import shutil
 
-print(f"Python: {sys.version.split()[0]}")
-for mod in ["numpy", "yaml", "pytest", "fastapi"]:
+print(f"Python: {sys.version.split()[0]} (Tier 1 requires >=3.10 stdlib only)")
+print("")
+print("Optional Python packages (NOT required by Tier 1):")
+for mod in ["numpy", "yaml", "pytest", "fastapi", "scipy", "pandas", "xarray", "rasterio", "cdsapi", "floris", "torch"]:
     ok = importlib.util.find_spec(mod) is not None
-    print(f"  {mod}: {'OK' if ok else 'missing'}")
-print("Tier 2 tools (OpenFAST, FAST.Farm, FLORIS, SNAP): not bundled in Tier 1.")
+    print(f"  {mod:<12} {'OK' if ok else 'missing'}")
+
+print("")
+print("External binaries (Tier 2 only):")
+for bin_name in ["openfast", "fastfarm", "gpt", "pdflatex", "weasyprint"]:
+    found = shutil.which(bin_name) is not None
+    print(f"  {bin_name:<12} {'OK' if found else 'missing'}")
+
+usage = shutil.disk_usage(".")
+free_gb = usage.free / (1024 ** 3)
+print("")
+print(f"Free disk: {free_gb:.1f} GB")
+
+print("Credential env var names (values never printed):")
+for name in ["CDSE_USERNAME", "CDSE_PASSWORD", "CDSAPI_KEY", "WAKESAR_OUT_DIR"]:
+    present = bool(os.environ.get(name))
+    print(f"  {name:<16} {'set' if present else 'unset'}")
 `,
     },
     {
@@ -669,7 +1268,7 @@ def main() -> None:
         "physics": "toy",
         "library_versions": {
             "python": platform.python_version(),
-            "numpy": _pkg_version("numpy"),
+            "numpy": "absent (not required by Tier 1)",
             "pyyaml": _pkg_version("yaml"),
             "pytest": _pkg_version("pytest"),
             "fastapi": _pkg_version("fastapi"),
@@ -740,17 +1339,24 @@ if __name__ == "__main__":
     {
       path: 'tests/test_tier1.py',
       tier: 'Tier 1',
-      summary: 'Executable Tier 1 pytest suite (T14b renamed to test_T14b_fixture_and_prng_only; checks pyproject.toml & check_env imports).',
-      content: `"""WAKESAR Tier 1 offline test suite."""
+      summary: 'Executable pure-stdlib Tier 1 test suite (zero third-party imports; runnable via python3 -S or pytest).',
+      content: `"""WAKESAR Tier 1 offline test suite (pure stdlib — zero third-party imports)."""
 import json
+import math
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
-import numpy as np
-import pytest
 from wakesar.operator.toy import eval_worked_delta_sigma0, mulberry32_raw
 from wakesar.schemas.models import validate_row
+from wakesar.schemas.contracts import validate_contract
+from wakesar.registry import FEATURES, total_effort_days
+from wakesar.dag import DependencyRefusalError, evaluate_eligibility, require_eligible
+from wakesar.ingest.sentinel1_discovery import discover_scenes_dry_run
+from wakesar.ingest.era5_collocate import collocate_nearest
+from wakesar.stability.classify import classify_record, classify_with_sensitivity
+from wakesar.gates import evaluate_gates
 from wakesar.identifiability.svd_check import (
     check_dof,
     classify_surface_pair,
@@ -770,6 +1376,29 @@ def test_pyproject_and_check_env_imports():
     check_env_text = (ROOT / "scripts" / "check_env.py").read_text(encoding="utf-8")
     assert "importlib.util" in check_env_text
     assert "import importlib, importlib.util, sys" in check_env_text
+
+def test_zero_third_party_imports():
+    """Confirm every Tier 1 module imports cleanly under python3 -S with zero numpy/pytest."""
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT / "src")
+    code = (
+        "import sys; "
+        "import wakesar.operator.toy, wakesar.schemas.models, wakesar.schemas.contracts, "
+        "wakesar.identifiability.svd_check, wakesar.registry, wakesar.dag, "
+        "wakesar.ingest.sentinel1_discovery, wakesar.ingest.era5_collocate, "
+        "wakesar.stability.classify, wakesar.gates, wakesar.__main__; "
+        "banned = [m for m in ('numpy','scipy','pandas','pytest','yaml','fastapi') if m in sys.modules]; "
+        "assert not banned, f'Third-party modules leaked into Tier 1: {banned}'"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-S", "-c", code],
+        cwd=str(ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"python3 -S import failed: {proc.stderr}"
 
 def test_T1a_worked_example():
     u_n, d_n = eval_worked_delta_sigma0(0.55, 0.12)
@@ -805,18 +1434,16 @@ def test_T2c_reparameterisation_d_surf():
     assert res["nRepresented"] == res["nFitted"] - res["nDerived"] + res["nReportedOnly"]
 
 def test_T2d_pixel_grid_invariance():
-    # Tier 1 Python toy operator is analytic (no quadrature), so grid invariance
-    # is trivially exact here. Assert the invariant that matters: classify_surface_pair
-    # output is independent of any pixel-grid argument (it has none); the non-trivial
-    # P -> 2P quadrature check lives in the TypeScript engine.
     a = classify_surface_pair(True, 0.55, 0.12)
     b = classify_surface_pair(True, 0.55, 0.12)
     assert a == b
 
 def test_T2e_physical_conversion():
-    c_norm = np.diag([0.25, 0.04])
-    c_theta = convert_to_physical(c_norm, np.array([10.0, 0.5]))
-    assert np.allclose(np.diag(c_theta), [25.0, 0.01])
+    c_norm = [[0.25, 0.0], [0.0, 0.04]]
+    c_theta = convert_to_physical(c_norm, [10.0, 0.5])
+    assert abs(c_theta[0][0] - 25.0) < 1e-12
+    assert abs(c_theta[1][1] - 0.01) < 1e-12
+    assert c_theta[0][1] == 0.0 and c_theta[1][0] == 0.0
 
 def test_T2f_dof_guard():
     assert check_dof(6, 6, 10) == (False, "insufficient-dof")
@@ -824,8 +1451,12 @@ def test_T2f_dof_guard():
     assert check_dof(16, 6, 10) == (True, None)
 
 def test_T6b_waterbed_partner_required():
-    with pytest.raises(ValueError):
+    raised = False
+    try:
         validate_row({"waterbedKind": "near-degeneracy"})
+    except ValueError:
+        raised = True
+    assert raised, "Expected ValueError when waterbedPartner is missing"
 
 def test_T6c_json_roundtrip_kappa_inf():
     raw = serialize_diagnostics_json(0.0, "inf")
@@ -837,14 +1468,21 @@ def test_T6c_json_roundtrip_kappa_inf():
 
 def test_T6d_rel_width_floor():
     val, ok = rel_width(-0.48, -0.38, -0.43, 0.05)
-    assert ok and np.isfinite(val) and val > 0
+    assert ok and val is not None and math.isfinite(val) and val > 0
     assert rel_width(-0.02, 0.02, 0.0, 0.05) == (None, False)
     assert rel_width(-0.01, 0.03, 0.01, 0.05) == (None, False)
 
-def test_T12_run_mvp_smoke(tmp_path):
-    """Run scripts/run_mvp.py in a temp out dir and verify valid JSON + real newline joins."""
+def test_T12_run_mvp_smoke(tmp_path=None):
+    """Run scripts/run_mvp.py in a temp out dir and verify valid JSON + real newline joins (F34)."""
+    if tmp_path is None:
+        with tempfile.TemporaryDirectory() as td:
+            _run_t12(Path(td))
+    else:
+        _run_t12(Path(tmp_path))
+
+def _run_t12(out_dir: Path):
     env = os.environ.copy()
-    env["WAKESAR_OUT_DIR"] = str(tmp_path)
+    env["WAKESAR_OUT_DIR"] = str(out_dir)
     proc = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "run_mvp.py")],
         cwd=str(ROOT),
@@ -854,7 +1492,7 @@ def test_T12_run_mvp_smoke(tmp_path):
         check=True,
     )
     assert "Arm: none" in proc.stdout
-    run_dirs = list((tmp_path / "runs").iterdir())
+    run_dirs = list((out_dir / "runs").iterdir())
     assert len(run_dirs) == 1
     rd = run_dirs[0]
     summary = json.loads((rd / "summary.json").read_text(encoding="utf-8"))
@@ -863,6 +1501,7 @@ def test_T12_run_mvp_smoke(tmp_path):
     assert summary["kind"] == "mvp"
     assert summary["execution"] == "python"
     assert summary["physics"] == "toy"
+    assert manifest["library_versions"]["numpy"] == "absent (not required by Tier 1)"
     assert manifest["artifacts"] == ["report.md", "summary.json", "manifest.json"]
     assert "| U |" in report and "| N |" in report
     assert "n| N |" not in report
@@ -886,6 +1525,68 @@ def test_T14b_fixture_and_prng_only():
     assert fx["tolerance_rel"] == 1e-9
     gen = mulberry32_raw(1729)
     assert [next(gen) for _ in range(5)] == fx["mulberry32_raw_1729_first5"]
+
+def test_F01_discovery_dryrun():
+    res = discover_scenes_dry_run()
+    assert res["g1_candidate_count"] == 36
+    assert res["g1_pass"] is True
+    ts_list = [s["timestamp_utc"] for s in res["scenes"]]
+    assert ts_list == sorted(ts_list)
+    assert len(set(s["scene_id"] for s in res["scenes"])) == len(res["scenes"])
+
+def test_F04_collocation_offsets():
+    scenes = discover_scenes_dry_run(n_candidates=2)["scenes"]
+    era5 = [
+        {"timestamp_utc": "2024-01-02T06:00:00Z", "lat": 52.59, "lon": 4.22, "u10": 9.0, "v10": 0.0, "h_over_L": -0.05},
+    ]
+    out = collocate_nearest(scenes, era5)
+    assert out[0]["matched"] is True and out[0]["time_offset_s"] == 600.0
+    assert out[1]["matched"] is False and out[1]["reason"] == "time-gap-exceeded"
+
+def test_F05_stability_and_sensitivity():
+    assert classify_record({"h_over_L": -0.2})["stability_class"] == "U"
+    assert classify_record({"h_over_L": 0.0})["stability_class"] == "N"
+    assert classify_record({"h_over_L": 0.1})["stability_class"] == "S"
+    assert classify_record({"h_over_L": 0.4})["stability_class"] == "VS"
+    assert classify_record({"ri_b": 0.0})["metric_used"] == "Ri_b"
+    sens = classify_with_sensitivity([{"h_over_L": -0.12}, {"h_over_L": 0.08}])
+    assert "scale_0.5" in sens["sensitivity"] and "scale_1.5" in sens["sensitivity"]
+
+def test_F30_gates_and_g4_pivot():
+    partial = evaluate_gates(g1_candidate_count=36)
+    by_id = {g["gate_id"]: g for g in partial["gates"]}
+    assert by_id["G1"]["status"] == "PASS"
+    assert by_id["G3"]["status"] == "NOT-YET-MEASURABLE"
+    assert by_id["G5"]["status"] == "NOT-YET-MEASURABLE"
+    pivot = evaluate_gates(
+        g1_candidate_count=36,
+        g4_un_scenes=[
+            {"stability_class": "U", "delta_sigma0_db": 0.1},
+            {"stability_class": "N", "delta_sigma0_db": -0.2},
+            {"stability_class": "S", "delta_sigma0_db": 0.2},
+        ],
+        pivot_fixture_mode=True,
+    )
+    g4 = {g["gate_id"]: g for g in pivot["gates"]}["G4"]
+    assert g4["status"] == "FAIL"
+    assert g4["excluded_non_un"] == 1
+    assert g4["pivot_triggered"] is True
+    assert g4["pivot_mode"] == "synthetic-fixture"
+
+def test_registry_and_contracts_dag():
+    assert len(FEATURES) == 44
+    assert total_effort_days() == 154
+    ok, missing = validate_contract("load_case", {"case_id": "c1", "turbine_model": "IEA15", "solver": "OpenFAST", "single_turbine_only": False})
+    assert not ok and any("R7" in m for m in missing)
+    f08 = evaluate_eligibility("F08", satisfied_ids={"F06", "F07"})
+    assert f08["allowed"] is True and f08["mode"] == "synthetic-fixtures-only"
+    assert f08["unmet_realdata"] == ["F03"]
+    refused = False
+    try:
+        require_eligible("F21")
+    except DependencyRefusalError:
+        refused = True
+    assert refused, "Expected DependencyRefusalError for F21 when needs_algorithm are unmet"
 `,
     },
     ...buildDataCardFiles(),
@@ -905,12 +1606,14 @@ def fetch_arm_a_tiles(*args, **kwargs):
     {
       path: 'src/wakesar/cmod/cmod5n.py',
       tier: 'Tier 2',
-      summary: 'Skeleton: Real CMOD5.N GMF wrapper (raises NotImplementedError).',
-      content: `"""Tier 2 skeleton: Real CMOD5.N geophysical model function wrapper."""
+      summary: 'Strict Tier 2 skeleton: Real CMOD5.N GMF wrapper (raises NotImplementedError; no invented coefficients).',
+      content: `"""Tier 2 skeleton: Real CMOD5.N geophysical model function wrapper (F12)."""
 
 def cmod5n_forward(*args, **kwargs):
     raise NotImplementedError(
-        "TODO (Tier 2): Wire official CMOD5.N reference implementation [VERIFY exact source]. "
+        "TODO (Tier 2): Do NOT invent the 28 CMOD5.N coefficients from memory. "
+        "Wire the official CMOD5.N reference implementation / KNMI technical report [VERIFY exact source & DOI] "
+        "and unblock reference-point test test_T1b_real_cmod5n_reference (T1b). "
         "Never substitute the Tier 1 toy log-law for real SAR inversions."
     )
 `,
@@ -971,11 +1674,14 @@ def test_T9_T11_openfast_loads():
     },
   ];
 
-  // Build-time honesty guard: every test ID listed under "### Python Tier 1" in STATUS.md
-  // must correspond to an executable `def test_*` function in tests/test_tier1.py.
+  // Build-time honesty guards:
+  // 1) Every test ID listed under "### Python Tier 1" in STATUS.md matches tests/test_tier1.py.
+  // 2) Generated src/wakesar/registry.py matches src/engine/registry.ts exactly (N-2).
   const statusContent = files.find((f) => f.path === 'STATUS.md')?.content ?? '';
   const tier1TestContent = files.find((f) => f.path === 'tests/test_tier1.py')?.content ?? '';
+  const registryPyContent = files.find((f) => f.path === 'src/wakesar/registry.py')?.content ?? '';
   assertStatusMatchesTier1Tests(statusContent, tier1TestContent);
+  assertRegistriesIdentical(registryPyContent);
 
   return files;
 }

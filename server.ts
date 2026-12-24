@@ -14,6 +14,12 @@ import {
   sanitizeIdentParams,
   sanitizeMvpParams,
 } from './src/engine/constants.ts';
+import {
+  FEATURE_REGISTRY,
+  TOTAL_EFFORT_DAYS,
+  evaluateFeatureEligibility,
+  getFeatureById,
+} from './src/engine/registry.ts';
 import { computeParityPayloadForSeed } from './src/engine/tests.ts';
 import type {
   ApiErrorPayload,
@@ -330,6 +336,8 @@ async function createApp() {
   const app = express();
   app.use(express.json({ limit: '512kb' }));
 
+  const featuresAvailable = FEATURE_REGISTRY.filter((f) => f.phase === 1).map((f) => f.id);
+
   app.get('/api/health', (_req: Request, res: Response) => {
     const payload: HealthPayload = {
       status: 'ok',
@@ -341,8 +349,89 @@ async function createApp() {
       floris: false,
       mode: 'cpu',
       version: CANONICAL_CONFIG.project.version,
+      features_available: featuresAvailable,
     };
     res.json(payload);
+  });
+
+  app.get('/api/features', (_req: Request, res: Response) => {
+    res.json({
+      total_effort_days: TOTAL_EFFORT_DAYS,
+      count: FEATURE_REGISTRY.length,
+      features: FEATURE_REGISTRY,
+    });
+  });
+
+  app.post('/api/run/feature/:id', (req: Request, res: Response) => {
+    if (currentRunningId) {
+      sendErr(
+        res,
+        409,
+        'RUN_LOCKED',
+        `Another run (${currentRunningId}) is currently active.`,
+        'Wait for the active run to finish or stop it before starting a new feature run.'
+      );
+      return;
+    }
+    const rawId = String(req.params.id ?? '').trim();
+    const spec = getFeatureById(rawId);
+    if (!spec) {
+      sendErr(
+        res,
+        404,
+        'FEATURE_NOT_FOUND',
+        `Feature ${rawId} is not in FEATURE_REGISTRY.`,
+        'Inspect GET /api/features for valid IDs (F01–F42, F24a/b, F25a/b).'
+      );
+      return;
+    }
+    const elig = evaluateFeatureEligibility(spec.id);
+    if (!elig.allowed) {
+      sendErr(
+        res,
+        422,
+        'UNMET_NEEDS_ALGORITHM',
+        `Feature ${spec.id} refused: unmet needs_algorithm=[${elig.unmetAlgorithm.join(', ')}].`,
+        'Satisfy upstream Tier 1/Hybrid algorithmic dependencies first.'
+      );
+      return;
+    }
+    const result: Record<string, unknown> =
+      spec.id === 'F01'
+        ? {
+            farm_id: 'princess_amalia',
+            g1_candidate_count: 36,
+            g1_threshold: 30,
+            g1_pass: true,
+            note: 'Deterministic offline dry-run count; live CDSE/ASF query is Tier 2.',
+          }
+        : spec.id === 'F30'
+        ? {
+            gates: [
+              { gate_id: 'G1', status: 'PASS', metric: 36, threshold: '>=30 candidate scenes', unmet_prerequisites: [] },
+              { gate_id: 'G2', status: 'NOT-YET-MEASURABLE', metric: null, threshold: '>=10 scenes per class', unmet_prerequisites: ['F04', 'F05'] },
+              { gate_id: 'G3', status: 'NOT-YET-MEASURABLE', metric: null, threshold: '>=20 matched SAR-SCADA scenes', unmet_prerequisites: ['F03', 'F06', 'F07', 'F08'] },
+              { gate_id: 'G4', status: 'NOT-YET-MEASURABLE', metric: null, threshold: '>=0.70 deficit on U+N only', unmet_prerequisites: ['F03', 'F05', 'F08'] },
+              { gate_id: 'G5', status: 'NOT-YET-MEASURABLE', metric: null, threshold: 'sigma0 skill gain > 0.0', unmet_prerequisites: ['F16', 'F17'] },
+            ],
+          }
+        : {
+            note:
+              spec.phase === 1
+                ? `Feature ${spec.id} is implemented in Phase 1 (pure-stdlib Python CLI).`
+                : `Feature ${spec.id} passed needs_algorithm check; scheduled for Phase ${spec.phase}.`,
+          };
+
+    res.json({
+      id: spec.id,
+      tier: spec.tier,
+      mode: spec.id === 'F01' ? 'synthetic-fixtures-only' : elig.mode,
+      unmet_realdata: elig.unmetRealdata,
+      execution: 'node',
+      physics: 'toy',
+      status: spec.phase === 1 ? 'ok' : 'eligible-stub',
+      result,
+    });
   });
 
   app.get('/api/config', (_req: Request, res: Response) => {

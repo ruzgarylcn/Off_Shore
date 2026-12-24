@@ -358,6 +358,7 @@ export interface HealthPayload {
   floris: false;
   mode: 'cpu';
   version: string;
+  features_available?: string[];
 }
 
 export interface ApiErrorPayload {
